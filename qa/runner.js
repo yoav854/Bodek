@@ -185,6 +185,34 @@
       fails.length ? bad('מסך', 'נסיעות', 'גבוה', fails.join('; '), 'לבדוק את calcTravel() ו-travel.js') : ok('מסך', 'נסיעות: כתובות וגיל, צעיר/מלא, חסימה, חישוב מחדש, סיכום משמרות');
     }
 
+    // 5ו. חישוב משמרות מציג כסף: התלוש הצפוי (ברוטו, ניכויים, נטו, הפקדות) ונקודות זיכוי בבחירה מרובה
+    {
+      const fails = [], $ = id => document.getElementById(id), near = (a, b) => Math.abs(a - b) < 0.015;
+      const g = document.querySelector('input[name=role][value=guard]'); g.checked = true; g.dispatchEvent(new Event('change', {bubbles: true}));
+      const cm = $('calMonth'), cm0 = cm.value; cm.value = '2026-11';
+      // 10 בקרים: 80 × 47 + הבראה 131.20 = 3,891.20. ב"ל 166.15, פנסיה 272.38, קרן 74.08 (בסיס 2,963.20), מס 0
+      setCount('morning', 10);
+      let X = expectedSlip(currentShifts(), getProfile(), '2026-11');
+      if (!X || !near(X.gross, 3891.2) || !near(X.bl, 166.15) || !near(X.pensEe, 272.38) || !near(X.kerenEe, 74.08) || X.tax(2.25) !== 0 || !near(X.net(2.25), 3378.59)) fails.push('10 בקרים: ' + JSON.stringify(X && {g: X.gross, bl: X.bl, p: X.pensEe, k: X.kerenEe, n: X.net(2.25)}));
+      // חודש כמו נובמבר: 8 בקרים, 6 צהריים, 7 לילות, 3 מוצ"ש. 167 רגילות, 15 שבת, 10 ב-125% = 9,494 + הבראה 298.48
+      setCount('morning', 8); setCount('noon', 6); setCount('night', 7); setCount('motzash', 3);
+      X = expectedSlip(currentShifts(), getProfile(), '2026-11');
+      if (!near(X.gross, 9792.48)) fails.push('חודש מלא, ברוטו ' + X.gross);
+      if (!near(X.tax(2.25), 308.4)) fails.push('מס עם 2.25 נקודות ' + X.tax(2.25));
+      if (X.tax(4.25) !== 0) fails.push('מס עם 4.25 נקודות ' + X.tax(4.25));
+      if (!near(X.sev, r2((8554 + 298.48) * 0.0833 + (587.5 + 352.5) * 0.06))) fails.push('פיצויים ' + X.sev);
+      mode = 'shifts'; shiftsSummary();
+      const res = $('result'), netEl = res.querySelector('[data-slip="net"]');
+      if (!/נטו צפוי/.test(res.innerText) || !/9,792\.48|9792\.48/.test(res.innerText)) fails.push('הכסף לא מוצג: ' + res.innerText.slice(0, 120));
+      const before = netEl && netEl.textContent;
+      const soldier = res.querySelector('.slip-pts input[data-id="soldier"]');
+      if (!soldier) fails.push('אין בחירה של נקודות זיכוי'); else { soldier.checked = true; soldier.dispatchEvent(new Event('change')); }
+      if (!netEl || netEl.textContent === before || netEl.textContent !== fmt(X.net(4.25))) fails.push(`נטו לא התעדכן בסימון: ${before} → ${netEl && netEl.textContent}`);
+      if (res.querySelectorAll('.slip-pts input').length !== 3) fails.push('צריכות להיות 3 נקודות לבחירה');
+      mode = 'slip'; res.innerHTML = ''; ['morning', 'noon', 'night', 'motzash'].forEach(t => setCount(t, 0)); cm.value = cm0;
+      fails.length ? bad('מסך', 'חישוב משמרות: כסף', 'גבוה', fails.join('; '), 'לבדוק את expectedSlip() ו-slipHtml()') : ok('מסך', 'חישוב משמרות: ברוטו, ניכויים, נטו, הפקדות, ונקודות זיכוי שמעדכנות את הנטו');
+    }
+
     // 5ב. חג = שבת ביומן: ערב חג בצהריים 1+7, הלילה שבו החג נכנס 8, ביום החג 8, מוצאי חג 5
     const hv2 = (d1, h1, d2, h2) => ({summary: 'משמרת', start: {dateTime: `2026-09-${d1}T${h1}:00+03:00`}, end: {dateTime: `2026-09-${d2}T${h2}:00+03:00`}});
     const hc = classifyEvents([hv2('21', '15:00', '21', '23:00'), hv2('21', '23:00', '22', '07:00'), hv2('22', '07:00', '22', '15:00'), hv2('22', '23:00', '23', '07:00')], '2026-09', new Set(['2026-09-22'])).map(x => x.type).join(',');

@@ -418,6 +418,7 @@ body:has(#sbOpen){padding-bottom:0}
 #trBox .field{flex:none}
 #trBox #trAge{max-width:140px}
 #trBox #trCalc{align-self:flex-start}
+#result td.n{white-space:nowrap}
 .tr-rail{display:flex;align-items:center;gap:8px;font-size:14px}
 .tr-rail input{width:18px;height:18px}
 .picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -1977,25 +1978,110 @@ async function recordStats(slip, res){
       body: JSON.stringify({p_fingerprint: fp, p_month: slip.month.ym + '-01', p_has_gap: gap > 0, p_gap: gap})});
   } catch (e) {} // תקלה בסטטיסטיקה לא פוגעת בבדיקה
 }
-/* חישוב משמרות (בלי תלוש): סיכום השעות לפי סוג, וכסף נוסף. התלוש הצפוי המלא (ברוטו, ניכויים ונטו) נבנה בנפרד ויתווסף בהמשך */
+/* ===================== התלוש הצפוי בחישוב משמרות =====================
+   אותם כללים שהבדיקה משווה אליהם תלוש (RULESETS): כל סוג שעה בתעריף שלו, הבראה על השעות הרגילות, כסף נוסף ונסיעות.
+   ניכויים: ביטוח לאומי ובריאות, מס הכנסה לפי נקודות הזיכוי שנבחרו, פנסיה וקרן השתלמות. דמי טיפול לא מנוכים (תלויים בארגון העובדים).
+   "בסיס" (פיצויים 8.33%) = השעות הרגילות ב-100% והבראה. "תוספות" (פיצויים 6%) = שעות נוספות כולן, ותוספת השבת */
+const EXTRA_POINTS = [['soldier', 'חייל/ת משוחרר/ת (עד 3 שנים מהשחרור)', 2], ['reserve', 'לוחם/ת מילואים (30 ימים ומעלה בשנה שעברה)', 4], ['degree', 'תואר אקדמי (בשנה שאחרי הסיום)', 1]];
+const SLIP_HOURS = [['h100', 'שעות רגילות', 1, 1], ['r', 'שעות רמ"ש', 1, 1], ['sh150', 'שעות בשבת ובחג', 1.5, 1], ['h125', 'שעות נוספות', 1.25, 0], ['h150', 'שעות נוספות', 1.5, 0], ['sh175', 'שעות נוספות בשבת', 1.75, 0], ['sh200', 'שעות נוספות בשבת', 2, 0]];
+function expectedSlip(sh, PR, ym){
+  const R = rulesFor(ym || '1900-01');
+  if (!R) return null;
+  const isLead = PR.role === 'lead', isGlobal = isLead && PR.payType === 'global';
+  const rate = {guard: isLead ? (PR.leadGuardRate > 0 ? PR.leadGuardRate : null) : R.roleRates.guard,
+    ramash: isLead ? (PR.leadRamashRate > 0 ? PR.leadRamashRate : null) : R.roleRates.ramash,
+    lead: isLead && !isGlobal && PR.leadRate > 0 ? PR.leadRate : null};
+  const lines = [], missing = [];
+  let core = 0, extra = 0, regH = 0;
+  if (isGlobal && PR.leadGlobal > 0){ lines.push({name: 'שכר גלובלי', qty: null, rate: null, amount: r2(PR.leadGlobal)}); core += PR.leadGlobal; }
+  const kinds = ['guard', 'ramash', 'lead'].map(k => [k, expectedHours(sh, k)]).filter(([, E]) => SLIP_HOURS.some(m => E[m[0]] > 0));
+  for (const [k, E] of kinds){
+    regH += regularHours(E);
+    if (k === 'lead' && isGlobal) continue; // השעות של ראש צוות גלובלי כלולות בשכר הגלובלי
+    const kr = rate[k];
+    if (!(kr > 0)){ missing.push(KIND_NAME[k]); continue; }
+    for (const [f, name, m, isReg] of SLIP_HOURS){
+      if (!(E[f] > 0)) continue;
+      const amount = r2(E[f] * kr * m);
+      lines.push({name: (kinds.length > 1 ? KIND_NAME[k] + ': ' : '') + name + (m !== 1 ? ` ${Math.round(m * 100)}%` : ''), qty: E[f], rate: r2(kr * m), amount});
+      if (isReg){ core += E[f] * kr; extra += E[f] * kr * (m - 1); } else extra += E[f] * kr * m;
+    }
+  }
+  const hvH = Math.min(regH, R.havraaCapHours), havraa = r2(hvH * R.havraaPerHour);
+  const money = r2((PR.vars || []).reduce((a, v) => a + v.unit * v.qty, 0));
+  const travel = PR.travel && PR.travel.expected > 0 ? r2(PR.travel.expected) : 0;
+  const pay = r2(lines.reduce((a, l) => a + l.amount, 0));
+  const gross = r2(pay + havraa + money + travel);
+  const wage = core + extra + havraa; // שכר לפנסיה: בלי הכסף הנוסף (החזרים ובונוסים) ובלי הנסיעות, שעליהן 5%
+  const pensEe = r2(wage * R.pensionEmployee + travel * R.pensionTravel), pensEr = r2(wage * R.pensionEmployer + travel * R.pensionTravel);
+  const sev = r2((core + havraa) * R.severance + extra * R.severanceExtras);
+  const kerenBase = r2(Math.min(regH, R.kerenCapHours) * R.generalMinHour + havraa), kerenEe = r2(kerenBase * R.kerenEmployee), kerenEr = r2(kerenBase * R.kerenEmployer);
+  const bl = r2(blCalc(gross, R));
+  const tax = points => r2(expectedTax(gross, points, pensEe, R));
+  const net = points => r2(gross - bl - tax(points) - pensEe - kerenEe);
+  return {R, lines, missing, regH, hvH, havraa, money, travel, pay, gross, pensEe, pensEr, sev, kerenBase, kerenEe, kerenEr, bl, tax, net};
+}
+function slipHtml(X){
+  const R = X.R, p = x => String(Math.round(x * 10000) / 100) + '%', P0 = R.basePoints;
+  const row = (a, b, c, d) => `<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td><td class="n">${d}</td></tr>`;
+  const pays = X.lines.map(l => row(esc(l.name), l.qty != null ? fmtH(l.qty) : '', l.rate != null ? fmt(l.rate) : '', fmt(l.amount) + ' ₪'))
+    .concat(X.havraa ? [row('הבראה', fmtH(X.hvH), fmt(R.havraaPerHour), fmt(X.havraa) + ' ₪')] : [])
+    .concat(X.money ? [row('כסף נוסף (החזרים ובונוסים)', '', '', fmt(X.money) + ' ₪')] : [])
+    .concat(X.travel ? [row('נסיעות', '', '', fmt(X.travel) + ' ₪')] : []);
+  return `
+    <div style="display:flex;flex-direction:column;gap:8px"><h3>התלוש הצפוי: תשלומים</h3><div class="tbl-wrap"><table><thead><tr><th>רכיב</th><th class="n">כמות</th><th class="n">תעריף</th><th class="n">סכום</th></tr></thead><tbody>
+      ${pays.join('')}<tr><td><b>ברוטו</b></td><td></td><td></td><td class="n"><b>${fmt(X.gross)} ₪</b></td></tr></tbody></table></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><h3>ניכויים</h3><div class="tbl-wrap"><table><tbody>
+      <tr><td>מס הכנסה</td><td class="n" data-slip="tax">${fmt(X.tax(P0))} ₪</td></tr>
+      <tr><td>ביטוח לאומי ובריאות</td><td class="n">${fmt(X.bl)} ₪</td></tr>
+      <tr><td>פנסיה, החלק שלך (${p(R.pensionEmployee)}${X.travel ? ', ועל הנסיעות ' + p(R.pensionTravel) : ''})</td><td class="n">${fmt(X.pensEe)} ₪</td></tr>
+      <tr><td>קרן השתלמות, החלק שלך (${p(R.kerenEmployee)})</td><td class="n">${fmt(X.kerenEe)} ₪</td></tr>
+    </tbody></table></div></div>
+    <div class="verdict ok"><span class="big">נטו צפוי: <span data-slip="net">${fmt(X.net(P0))}</span> ₪</span><span>ברוטו ${fmt(X.gross)} ₪, פחות הניכויים. לפי <span data-slip="pts">${fmtH(P0)}</span> נקודות זיכוי.</span></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><h3>המעסיק מפקיד בשבילך (לא בנטו)</h3><div class="tbl-wrap"><table><tbody>
+      <tr><td>פנסיה (${p(R.pensionEmployer)})</td><td class="n">${fmt(X.pensEr)} ₪</td></tr>
+      <tr><td>פיצויים (${p(R.severance)}, ועל שעות נוספות ושבת ${p(R.severanceExtras)})</td><td class="n">${fmt(X.sev)} ₪</td></tr>
+      <tr><td>קרן השתלמות (${p(R.kerenEmployer)} מ-${fmt(X.kerenBase)} ₪)</td><td class="n">${fmt(X.kerenEr)} ₪</td></tr>
+    </tbody></table></div></div>
+    <div class="slip-pts" style="display:flex;flex-direction:column;gap:8px"><h3>נקודות זיכוי (אפשר לסמן כמה)</h3>
+      <p class="note">סמן את מה שרשום בטופס 101 אצל המעסיק. המס והנטו מתעדכנים מיד. תושב/ת ישראל (${fmtH(P0)}) נכלל תמיד.</p>
+      ${EXTRA_POINTS.map(([id, name, n]) => `<label class="tr-rail"><input type="checkbox" data-pts="${n}" data-id="${id}"> ${esc(name)}: ${fmtH(n)} נקודות (${fmt(n * R.creditPoint)} ₪ בחודש)</label>`).join('')}
+    </div>
+    <p class="note">הערכה לפי חוקי הענף. לא כולל דמי טיפול לארגון העובדים (בדרך כלל עד 0.8%), ובתלוש עצמו ייתכנו הבדלי עיגול של אגורות.${X.missing.length ? ` לא חושבו שעות של ${X.missing.map(esc).join(', ')}, כי לא הוקלד להן שכר לשעה.` : ''}</p>`;
+}
+// סימון נקודות זיכוי: המס והנטו מחושבים מחדש
+function bindSlipPoints(el, X){
+  const boxes = [...el.querySelectorAll('.slip-pts input')];
+  const upd = () => {
+    const pts = X.R.basePoints + boxes.filter(b => b.checked).reduce((a, b) => a + Number(b.dataset.pts), 0);
+    el.querySelector('[data-slip="tax"]').textContent = fmt(X.tax(pts)) + ' ₪';
+    el.querySelectorAll('[data-slip="net"]').forEach(n => { n.textContent = fmt(X.net(pts)); });
+    el.querySelector('[data-slip="pts"]').textContent = fmtH(pts);
+  };
+  boxes.forEach(b => b.addEventListener('change', upd));
+}
+/* חישוב משמרות (בלי תלוש): סיכום השעות לפי סוג, והתלוש הצפוי: ברוטו, ניכויים, נטו והפקדות */
 function shiftsSummary(){
   const sh = currentShifts(), S = summarize(sh), E = expectedHours(sh), PR = getProfile(), ym = document.getElementById('calMonth').value;
   const rows = [['שעות רגילות', '100%', E.h100], ['שעות רמ"ש', 'תעריף אחיד', E.r], ['שעה נוספת ראשונה ושנייה במשמרת', '125%', E.h125], ['שעה נוספת שלישית והלאה', '150%', E.h150],
     ['שעות בשבת ובחג', '150%', E.sh150], ['שעה נוספת ראשונה ושנייה בשבת', '175%', E.sh175], ['שעה נוספת שלישית והלאה בשבת', '200%', E.sh200]].filter(r => r[2]);
   const money = PR.vars, mSum = r2(money.reduce((a, v) => a + v.unit * v.qty, 0));
   const used = shiftGroups(sh).map(g => `${g.n} × ${g.t.kind === 'guard' ? '' : KIND_NAME[g.t.kind] + ', '}${splitWhy(g.t.base, g.h, g.pre)}`);
+  const X = expectedSlip(sh, PR, ym);
   const el = document.getElementById('result');
   el.dataset.kind = 'result'; el.hidden = false;
   el.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:2px"><h2>המשמרות של ${esc(ym ? ymLabel(ym) : '')}</h2><p class="note">חושב כ${esc(KIND_NAME[PR.role])} · לפי ${esc((rulesFor(ym || '1900-01') || {label: ''}).label)}</p></div>
-    <div class="verdict ok"><span class="big">${S.count} משמרות, ${fmtH(S.hours)} שעות</span><span>החישוב המלא של התלוש הצפוי (ברוטו, ניכויים ונטו) בבנייה, ויתווסף בקרוב.</span></div>
+    <div class="verdict ok"><span class="big">${S.count} משמרות, ${fmtH(S.hours)} שעות</span><span>${X ? `ברוטו צפוי ${fmt(X.gross)} ₪, נטו צפוי <span data-slip="net">${fmt(X.net(X.R.basePoints))}</span> ₪. הפירוט של התלוש הצפוי למטה.` : 'אין כללים לחודש הזה, ולכן אין חישוב כסף.'}</span></div>
     <div style="display:flex;flex-direction:column;gap:8px"><h3>השעות שלך לפי סוג</h3><div class="tbl-wrap"><table><thead><tr><th>סוג השעה</th><th class="n">שעות</th></tr></thead><tbody>
       ${rows.map(r => `<tr><td>${esc(r[0])} <span class="note">(${esc(r[1])})</span></td><td class="n">${fmtH(r[2])}</td></tr>`).join('')}
     </tbody></table></div><p class="note">איך זה חושב: ${used.map(esc).join(' · ')}. משמרת יום לפי 8 שעות רגילות (שבוע של 6 ימים).</p></div>
     ${money.length ? `<div style="display:flex;flex-direction:column;gap:8px"><h3>כסף נוסף, בלי שעות נוספות</h3><div class="tbl-wrap"><table><thead><tr><th>סיבה</th><th class="n">חישוב</th><th class="n">סכום</th></tr></thead><tbody>
       ${money.map(v => `<tr><td>${esc(v.name)}</td><td class="n">${fmt(v.unit)} × ${fmtH(v.qty)}</td><td class="n">${fmt(r2(v.unit * v.qty))} ₪</td></tr>`).join('')}
       <tr><td><b>סך הכל</b></td><td></td><td class="n"><b>${fmt(mSum)} ₪</b></td></tr></tbody></table></div></div>` : ''}
-    ${PR.travel ? `<div style="display:flex;flex-direction:column;gap:8px"><h3>נסיעות</h3>${travelHtml(PR.travel)}</div>` : ''}`;
+    ${PR.travel ? `<div style="display:flex;flex-direction:column;gap:8px"><h3>נסיעות</h3>${travelHtml(PR.travel)}</div>` : ''}
+    ${X ? slipHtml(X) : ''}`;
+  if (X) bindSlipPoints(el, X);
 }
 document.getElementById('go').addEventListener('click', () => {
   const res = document.getElementById('result');
