@@ -59,45 +59,94 @@
     const p2 = posts.filter(x => x.u.includes('record_check')).pop();
     (p2 && JSON.parse(p2.body).p_fingerprint === fp1) ? ok('שמירה', 'בדיקה חוזרת מחליפה את הקודמת') : bad('שמירה', 'בדיקה חוזרת', 'גבוה', 'טביעת האצבע משתנה עם המשמרות, ובדיקות יספרו פעמיים', 'לבנות את טביעת האצבע מהתלוש בלבד');
 
-    // 5. מסך: רשימה חופשית מחוץ לחודש, ויומן + רשימה עם חפיפה (החלטות 48-49)
-    const fr = parseFreeText('1/9 בוקר\n2/10 בוקר', '2026-10');
-    (fr.read.length === 1 && fr.unknown.length === 1) ? ok('מסך', 'תאריך מחוץ לחודש נדחה') : bad('מסך', 'תאריך מחוץ לחודש', 'בינוני', `נקראו ${fr.read.length}, נדחו ${fr.unknown.length}`, 'לבדוק את parseFreeText()');
+    // 5. מסך: משמרות מהיומן נכנסות למונים
     if (window.__showCalendar){
       const ev = (d, s, e) => ({summary: 'משמרת', start: {dateTime: `2026-10-${d}T${s}:00`}, end: {dateTime: `2026-10-${d}T${e}:00`}});
       window.__showCalendar([ev('04', '07:00', '15:00'), ev('05', '07:00', '15:00')], '2026-10');
-      document.getElementById('freeText').value = '5/10 בוקר\n7/10 בוקר';
-      document.getElementById('freeRun').click();
-      counts.morning === 3 ? ok('מסך', 'יומן + רשימה, חפיפה נספרת פעם אחת') : bad('מסך', 'חפיפה יומן/רשימה', 'גבוה', `נספרו ${counts.morning} בקרים במקום 3`, 'לבדוק את applySources()');
+      counts.morning === 2 ? ok('מסך', 'משמרות מהיומן נספרות במונים') : bad('מסך', 'יומן למונים', 'גבוה', `נספרו ${counts.morning} בקרים במקום 2`, 'לבדוק את applySources()');
+      calSel = []; setCount('morning', 0);
     }
+    (!document.getElementById('freeText') && !document.getElementById('extraText')) ? ok('מסך', 'אין תיבות כתיבה חופשית במשמרות ובכסף נוסף') : bad('מסך', 'כתיבה חופשית', 'בינוני', 'נשארה תיבת טקסט חופשי', 'להסיר את freeText/extraText');
 
-    // 5א. צהריים של שישי מהרשימה ומהיומן (שבת מ-16:00 כל השנה)
-    const ff = parseFreeText('20/11 צהריים\n2 צהריים של שישי', '2026-11');
-    ff.counts.friNoon === 3 ? ok('מסך', 'צהריים של שישי מהרשימה') : bad('מסך', 'צהריים של שישי מהרשימה', 'גבוה', `נקראו ${ff.counts.friNoon} במקום 3`, 'לבדוק את parseFreeText() ו-KIND_RE');
+    // 5א. צהריים של שישי מהיומן (שבת מ-16:00 כל השנה)
     const fc = classifyEvents([{summary: 'משמרת', start: {dateTime: '2026-07-03T15:00:00+03:00'}, end: {dateTime: '2026-07-03T23:00:00+03:00'}}], '2026-07', new Set())[0];
     (fc && fc.type === 'friNoon') ? ok('מסך', 'צהריים של שישי מהיומן') : bad('מסך', 'צהריים של שישי מהיומן', 'גבוה', `זוהה כ-${fc && fc.type}`, 'לבדוק את classifyEvents()');
-    // 5ג. הערות: זמן נוסף. חובה תאריך ושעה, ומתחבר למשמרת הצמודה לפי היום
-    const ex = [['5/11 15:00-15:45', 'morning', 45, false], ['עבדתי עוד 45 דק ב-12/11 מ-23:00', 'noon', 45, false], ['20/11 14:15-15:00', 'friNoon', 45, true],
-      ['21/11 07:00-08:00', 'friNight', 60, false], ['עוד שעה וחצי עד 07:00 ב-22/11', 'morning', 90, true], ['14/11 23:00-23:30', 'shabbat', 30, false],
-      ['12/11 15:00-15:45 חג', 'holiday', 45, false], ['11/11 23:00-23:30 ערב חג', 'friNoon', 30, false], ['13/11 07:00-08:00 מוצאי חג', 'motzash', 60, false], ['12/11 23:00-23:40 ערב החג', 'friNoon', 40, false]];
-    const exBad = ex.filter(([t, type, mins, pre]) => { const r = parseExtras(t, '2026-11', 'guard'); const it = r.items[0]; return !it || it.type !== type || it.mins !== mins || it.pre !== pre; })
-      .map(([t]) => { const it = parseExtras(t, '2026-11', 'guard').items[0]; return `"${t}"→${it ? it.type + ' ' + it.mins + (it.pre ? ' לפני' : '') : 'שגיאה'}`; });
-    const exErr = ['עבדתי עוד 45 דק בתאריך 5/11', '5/11 10:00-11:00', '15:00-15:45', '5/10 15:00-15:45'].filter(t => parseExtras(t, '2026-11', 'guard').errs.length !== 1);
-    (!exBad.length && !exErr.length) ? ok('מסך', 'הערות: זמן נוסף נקרא נכון, ושורה בלי שעה נדחית')
-      : bad('מסך', 'הערות: זמן נוסף', 'גבוה', exBad.concat(exErr.map(t => `"${t}" לא נדחה`)).join('; '), 'לבדוק את parseExtras()');
-    const xt = document.getElementById('extraText'), cm0 = cm.value;
-    cm.value = '2026-11'; xt.value = '5/11 15:00-15:45'; xt.dispatchEvent(new Event('input'));
-    const xo = currentShifts()._ovr.find(o => o.type === 'morning');
-    (xo && xo.hours === 8.75 && !document.getElementById('extraMsg').hidden) ? ok('מסך', 'הערות נכנסות לחישוב (בוקר 8.75 שעות)')
-      : bad('מסך', 'הערות לחישוב', 'גבוה', `התקבל ${JSON.stringify(xo)}`, 'לבדוק את extraOvr() ו-currentShifts()');
-    window.__xss = 0; xt.value = '<img src=x onerror="window.__xss=1">5/11'; xt.dispatchEvent(new Event('input'));
-    await new Promise(r => setTimeout(r, 200));
-    window.__xss ? bad('אבטחה', 'XSS בהערות', 'קריטי', 'קוד מתיבת ההערות רץ בדף', 'להעביר כל טקסט דרך esc() ב-renderExtras()') : ok('אבטחה', 'XSS בהערות נחסם');
-    xt.value = ''; xt.dispatchEvent(new Event('input')); cm.value = cm0;
+    // 5ג. כסף נוסף: שורות עבודה נכנסות לשעות הנוספות לפי היום, ושורות כסף נבדקות כסכום
+    {
+      const cm1 = cm.value, fire1 = el => { el.checked = true; el.dispatchEvent(new Event('change', {bubbles: true})); };
+      fire1(document.querySelector('input[name=role][value=guard]'));
+      cm.value = '2026-11'; setCount('morning', 3); setCount('noon', 0);
+      const set = (row, sel, v) => { const el = row.querySelector(sel); el.value = v; el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', {bubbles: true})); };
+      const mk = (why, rate, h, date, st, w) => { const r = addXRow(); set(r, '.xWhy', why); set(r, '.xRate', rate); set(r, '.xH', h); if (date){ set(r, '.xDate', date); set(r, '.xStart', st); set(r, '.xWith', w); } return r; };
+      // 5.11 (חמישי) 15:00 עוד 45 דקות אחרי בוקר: בוקר של 8.75
+      const r1 = mk('extend', 47, 0.75, '2026-11-05', '15:00', 'morning');
+      const o1 = currentShifts()._ovr.find(o => o.type === 'morning');
+      (o1 && o1.hours === 8.75) ? ok('מסך', 'כסף נוסף: הארכת משמרת נספרת כבוקר של 8.75') : bad('מסך', 'הארכת משמרת', 'גבוה', `התקבל ${JSON.stringify(o1)}`, 'לבדוק את xWork() ו-currentShifts()');
+      r1.querySelector('.del').click();
+      // מילוי שעות בערב של יום עם בוקר (19:00-23:00): היום הוא 12 שעות, 2 ב-125% ו-2 ב-150%
+      const r2_ = mk('fill', 47, 4, '2026-11-10', '19:00', 'morning');
+      const E2 = expectedHours(currentShifts());
+      (E2.h125 === 2 && E2.h150 === 2) ? ok('מסך', 'כסף נוסף: מילוי שעות באותו יום עם משמרת = שעות נוספות לפי החוק') : bad('מסך', 'שעות נוספות ביום עם שתי עבודות', 'קריטי', `125%: ${E2.h125}, 150%: ${E2.h150} (צפוי 2 ו-2)`, 'לבדוק את xWork()');
+      r2_.querySelector('.del').click();
+      // שעות ביום בלי משמרת: משמרת נפרדת, בלי שעות נוספות. בשישי מ-16:00 הכל שבת
+      const n0 = summarize(currentShifts()).count, r3 = mk('fill', 47, 4, '2026-11-12', '10:00', 'none');
+      const S3 = currentShifts(), E3 = expectedHours(S3);
+      (summarize(S3).count === n0 + 1 && E3.h125 === 0 && E3.h100 === 24 + 4) ? ok('מסך', 'כסף נוסף: שעות בלי משמרת נספרות כמשמרת נפרדת') : bad('מסך', 'שעות בלי משמרת', 'גבוה', `משמרות ${summarize(S3).count} (צפוי ${n0 + 1}), רגילות ${E3.h100}`, 'לבדוק את solo ב-xWork()');
+      r3.querySelector('.del').click();
+      const r4 = mk('fill', 47, 4, '2026-11-13', '16:00', 'none'), E4 = expectedHours(currentShifts());
+      (E4.sh150 === 4) ? ok('מסך', 'כסף נוסף: שישי מ-16:00 נספר כשבת') : bad('מסך', 'שישי אחרי 16:00', 'גבוה', `שעות שבת ${E4.sh150} (צפוי 4)`, 'לבדוק את pre של friNoon ב-xWork()');
+      r4.querySelector('.del').click();
+      // הצמדה למשמרת שלא סומנה חוסמת את המעבר
+      const r5 = mk('extend', 47, 1, '2026-11-10', '23:00', 'noon');
+      /אין משמרת כזו/.test(xProblem()) ? ok('מסך', 'כסף נוסף: הצמדה למשמרת שלא סומנה חוסמת') : bad('מסך', 'הצמדה למשמרת חסרה', 'בינוני', 'לא נחסם: ' + xProblem(), 'לבדוק את need ב-xProblem()');
+      r5.querySelector('.del').click();
+      // שורה חסרה חוסמת, ושורת כסף נכנסת לפרופיל כתוספת בלי שעות
+      const r6 = addXRow(); /בשורה 1 חסר/.test(xProblem()) ? ok('מסך', 'כסף נוסף: שורה חסרה חוסמת את ההמשך') : bad('מסך', 'שורה חסרה', 'בינוני', 'לא נחסם', 'לבדוק את xProblem()');
+      r6.querySelector('.del').click();
+      const r7 = mk('travel', 30, 2), v7 = getProfile().vars, E7 = expectedHours(currentShifts());
+      (v7.length === 1 && v7[0].unit === 30 && v7[0].qty === 2 && E7.h100 === 24) ? ok('מסך', 'כסף נוסף: החזר נבדק כסכום, בלי שעות') : bad('מסך', 'שורת החזר', 'גבוה', `vars ${JSON.stringify(v7)}, רגילות ${E7.h100}`, 'לבדוק את getProfile().vars');
+      r7.querySelector('.del').click();
+      setCount('morning', 0); cm.value = cm1;
+    }
 
-    // 5ב. ערב שישי = שישי צהריים. חג = שבת: ערב חג בצהריים 1+7, הלילה שבו החג נכנס 8, ביום החג 8, מוצאי חג 5
-    const fe = parseFreeText(['3 ערב שישי', 'ערב חג 1/10', 'מוצאי חג 2/10'].join('\n'), '2026-10');
-    (fe.counts.friNoon === 4 && fe.counts.motzash === 1) ? ok('מסך', 'ערב שישי, ערב חג ומוצאי חג מהרשימה')
-      : bad('מסך', 'ערב שישי וחג מהרשימה', 'גבוה', `שישי צהריים/ערב חג ${fe.counts.friNoon} (צפוי 4), מוצאי חג ${fe.counts.motzash} (צפוי 1)`, 'לבדוק את KIND_RE');
+    // 5ד. שלבים: מסך אחד בכל פעם, ואי אפשר להמשיך בלי למלא
+    {
+      const vis = () => [...document.querySelectorAll('.wz')].filter(c => !c.hidden).map(c => c.dataset.step).join(',');
+      const why = s => { const w = document.querySelector(`.wz[data-step="${s}"] .wz-why`); return w && !w.hidden ? w.textContent : ''; };
+      const fails = [];
+      document.querySelectorAll('input[name=role]').forEach(r => { r.checked = false; });
+      goStep('start'); if (vis() !== 'start') fails.push('בפתיחה: ' + vis());
+      document.getElementById('wzStart').click(); if (vis() !== 'mode') fails.push('אחרי התחל: ' + vis());
+      document.querySelector('.pick[data-mode="slip"]').click(); if (vis() !== 'role') fails.push('אחרי חישוב תלוש: ' + vis());
+      document.querySelector('.wz[data-step="role"] .wz-next').click(); if (vis() !== 'role' || !why('role')) fails.push('תפקיד ריק לא נחסם');
+      const lead = document.querySelector('input[name=role][value=lead]'); lead.checked = true; lead.dispatchEvent(new Event('change', {bubbles: true}));
+      document.getElementById('leadRate').value = ''; document.querySelector('.wz[data-step="role"] .wz-next').click(); if (vis() !== 'role') fails.push('ראש צוות בלי שכר לא נחסם');
+      const g = document.querySelector('input[name=role][value=guard]'); g.checked = true; g.dispatchEvent(new Event('change', {bubbles: true}));
+      document.querySelector('.wz[data-step="role"] .wz-next').click(); if (vis() !== 'shifts') fails.push('אחרי תפקיד: ' + vis());
+      document.getElementById('calMonth').value = ''; document.querySelector('.wz[data-step="shifts"] .wz-next').click(); if (vis() !== 'shifts' || !/חודש/.test(why('shifts'))) fails.push('חודש ריק לא נחסם');
+      document.getElementById('calMonth').value = '2026-10'; fillMethod = ''; document.getElementById('manual').hidden = true;
+      document.querySelector('.wz[data-step="shifts"] .wz-next').click(); if (!/איך למלא/.test(why('shifts'))) fails.push('בלי שיטת מילוי לא נחסם');
+      document.getElementById('manBtn').click(); if (document.getElementById('manual').hidden) fails.push('מילוי ידני לא פתח את המונים');
+      document.querySelector('.wz[data-step="shifts"] .wz-next').click(); if (vis() !== 'shifts' || !/אף משמרת/.test(why('shifts'))) fails.push('בלי משמרות לא נחסם');
+      setCount('morning', 10); document.querySelector('.wz[data-step="shifts"] .wz-next').click(); if (vis() !== 'extra') fails.push('אחרי משמרות: ' + vis());
+      const nx = document.querySelector('.wz[data-step="extra"] .wz-next'); if (nx.textContent !== 'אין לי, המשך') fails.push('כפתור כסף נוסף: ' + nx.textContent);
+      nx.click(); if (vis() !== 'file') fails.push('אחרי כסף נוסף: ' + vis());
+      const goB = document.getElementById('go'), fileCard = document.querySelector('.wz[data-step="file"]');
+      if (!fileCard.contains(goB) || goB.textContent !== 'חישוב התלוש') fails.push('כפתור החישוב לא בשלב התלוש');
+      document.querySelector('.wz[data-step="file"] .wz-back').click(); if (vis() !== 'extra') fails.push('חזור לא חזר');
+      // חישוב משמרות: בלי שלב תלוש, והכפתור בשלב כסף נוסף. בלי רישום סטטיסטיקה
+      goStep('mode'); document.querySelector('.pick[data-mode="shifts"]').click(); goStep('extra');
+      const exCard = document.querySelector('.wz[data-step="extra"]');
+      if (!exCard.contains(goB) || goB.textContent !== 'חישוב המשמרות' || goB.disabled) fails.push('כפתור חישוב המשמרות');
+      const np = posts.length; goB.click(); await new Promise(r => setTimeout(r, 200));
+      const rt = document.getElementById('result').innerText;
+      if (!/10 משמרות/.test(rt) || !/התלוש הצפוי/.test(rt)) fails.push('סיכום המשמרות: ' + rt.slice(0, 80));
+      if (posts.slice(np).some(x => x.u.includes('record_check'))) fails.push('חישוב משמרות נרשם בסטטיסטיקה');
+      goStep('mode'); document.querySelector('.pick[data-mode="slip"]').click(); setCount('morning', 0); goStep('start');
+      fails.length ? bad('מסך', 'שלבים', 'קריטי', fails.join('; '), 'לבדוק את goStep() ו-stepProblem()') : ok('מסך', 'שלבים: מסך אחד בכל פעם, חסימה כשחסר, חזור, ושני מסלולים');
+    }
+
+    // 5ב. חג = שבת ביומן: ערב חג בצהריים 1+7, הלילה שבו החג נכנס 8, ביום החג 8, מוצאי חג 5
     const hv2 = (d1, h1, d2, h2) => ({summary: 'משמרת', start: {dateTime: `2026-09-${d1}T${h1}:00+03:00`}, end: {dateTime: `2026-09-${d2}T${h2}:00+03:00`}});
     const hc = classifyEvents([hv2('21', '15:00', '21', '23:00'), hv2('21', '23:00', '22', '07:00'), hv2('22', '07:00', '22', '15:00'), hv2('22', '23:00', '23', '07:00')], '2026-09', new Set(['2026-09-22'])).map(x => x.type).join(',');
     hc === 'friNoon,holiday,holiday,motzash' ? ok('מסך', 'חג כמו שבת ביומן') : bad('מסך', 'חג כמו שבת ביומן', 'גבוה', `התקבל ${hc}, צפוי friNoon,holiday,holiday,motzash`, 'לבדוק את classifyEvents()');
@@ -209,7 +258,7 @@
 
       // מונים מוסתרים של ראש צוות לא נספרים כשהתפקיד אחר
       const cm0 = document.getElementById('calMonth').value;
-      calSel = []; freeRes = null; lastFill = null; fire(rg); applySources();
+      calSel = []; lastFill = null; fire(rg); applySources();
       const base0 = summarize(currentShifts()).count;
       setCount('L_morning', 2);
       const hid = summarize(currentShifts()).count === base0;
@@ -222,30 +271,24 @@
       fire(rg); const shown2 = Number(document.getElementById('shiftCount').textContent); setCount('L_morning', 0);
       (shown1 === base0 + 2 && shown2 === base0) ? ok('מסך', '"סך הכל" מתעדכן בהחלפת תפקיד') : bad('מסך', '"סך הכל" אחרי החלפת תפקיד', 'בינוני', `בראש צוות ${shown1} (צפוי ${base0 + 2}), במאבטח ${shown2} (צפוי ${base0})`, 'לקרוא ל-updateTotals() ב-syncRole()');
 
-      // החלפת תפקיד אחרי מילוי מרשימה: המשמרות עוברות ולא נספרות פעמיים
+      // החלפת תפקיד אחרי מילוי מהיומן: המשמרות עוברות ולא נספרות פעמיים
       document.getElementById('calMonth').value = '2026-11';
-      document.getElementById('freeText').value = '1/11 בוקר'; document.getElementById('freeRun').click(); await sl(100);
+      window.__showCalendar([{summary: 'משמרת', start: {dateTime: '2026-11-01T07:00:00'}, end: {dateTime: '2026-11-01T15:00:00'}}], '2026-11'); await sl(100);
       const a1 = counts.morning;
       fire(rl); await sl(100); const a2 = [counts.morning, counts.L_morning];
       fire(rg); await sl(100); const a3 = [counts.morning, counts.L_morning];
-      (a1 === 1 && a2[0] === 0 && a2[1] === 1 && a3[0] === 1 && a3[1] === 0) ? ok('מסך', 'החלפת תפקיד מעבירה את משמרות הרשימה ולא סופרת פעמיים')
+      (a1 === 1 && a2[0] === 0 && a2[1] === 1 && a3[0] === 1 && a3[1] === 0) ? ok('מסך', 'החלפת תפקיד מעבירה את משמרות היומן ולא סופרת פעמיים')
         : bad('מסך', 'החלפת תפקיד אחרי מילוי', 'גבוה', `מאבטח ${a1}, ראש צוות ${a2}, חזרה ${a3}`, 'לבדוק את applySources() ו-syncRole()');
-      document.getElementById('freeText').value = ''; document.getElementById('freeRun').click(); await sl(50);
+      calSel = []; setCount('morning', 0);
       document.getElementById('calMonth').value = cm0;
-
-      // "2 ערב שבת" בלי תאריך נקרא כשישי צהריים
-      const fs2 = parseFreeText('2 ערב שבת', '2026-11');
-      fs2.counts.friNoon === 2 ? ok('מסך', '"ערב שבת" ברשימה נקרא כשישי צהריים') : bad('מסך', '"ערב שבת"', 'גבוה', `נקרא ${fs2.counts.friNoon} כשישי צהריים, ${fs2.counts.noon} כצהריים`, 'להוסיף ל-KIND_RE');
 
       // תשובת הבוט על רמ"ש מפנה לספירה הידנית
       const fa = sb && sb.match('אני רמ"ש 12 שעות');
-      (fa && /ספירה ידנית/.test(fa.a)) ? ok('תמיכה', 'תשובת הבוט על רמ"ש מפנה לספירה הידנית') : bad('תמיכה', 'תשובת הבוט על רמ"ש', 'בינוני', 'התשובה לא מזכירה את "ספירה ידנית"', 'לעדכן את התשובה ב-FAQ');
+      (fa && /מילוי ידני/.test(fa.a)) ? ok('תמיכה', 'תשובת הבוט על רמ"ש מפנה למילוי הידני') : bad('תמיכה', 'תשובת הבוט על רמ"ש', 'בינוני', 'התשובה לא מזכירה את "מילוי ידני"', 'לעדכן את התשובה ב-FAQ');
 
-      // "ראש משמרת" מגיע לתשובת רמ"ש, ו"ערבי שבת / ערבי שישי" ברבים נקראים כשישי צהריים
+      // "ראש משמרת" מגיע לתשובת רמ"ש
       const fb = sb && sb.match('אני ראש משמרת');
       (fb && fb.id === 'ramash') ? ok('תמיכה', '"אני ראש משמרת" מגיע לתשובת רמ"ש') : bad('תמיכה', '"ראש משמרת"', 'בינוני', `התשובה: ${fb ? fb.id : 'כלום'}`, 'להוסיף "ראש משמרת" למילות המפתח של ramash');
-      const pl = ['2 ערבי שבת', '2 ערבי שישי'].map(t => parseFreeText(t, '2026-11').counts.friNoon);
-      (pl[0] === 2 && pl[1] === 2) ? ok('מסך', 'ערבי שבת וערבי שישי ברבים נקראים כשישי צהריים') : bad('מסך', 'ערבי שבת ברבים', 'בינוני', `נקראו ${pl}`, 'להרחיב את KIND_RE ל-ערבי?');
 
       // נגישות: קישור דילוג, ניווט אחד עם שם, בלי landmark מיותר
       (document.querySelector('a.skip[href="#pageMain"]') && document.querySelector('.rail nav[aria-label]') && !document.querySelector('aside.rail')) ? ok('מסך', 'קישור דילוג וניווט עם שם') : bad('מסך', 'נגישות הסרגל', 'בינוני', 'חסר קישור דילוג או שם לניווט', 'להחזיר skip ו-aria-label');

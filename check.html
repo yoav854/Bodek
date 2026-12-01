@@ -405,6 +405,33 @@ body:has(#sbOpen){padding-bottom:0}
   .stepper button{width:44px;height:44px}
   .primary{min-height:52px}
 }
+/* שלבים (החלטה 53): מסך אחד בכל פעם, ברוחב קריא */
+.bento>.wz,.bento>.wz-prog{grid-column:1/-1;width:100%;max-width:860px;justify-self:center}
+.wz h2{outline:none;font:600 clamp(22px,2.4vw,28px)/1.2 var(--display)}
+.wz-prog{display:flex;flex-direction:column;gap:8px}
+.wz-count{font-weight:600;color:var(--forest)}
+.wz-bar{display:block;height:6px;border-radius:99px;background:rgb(31 48 56 / .1);overflow:hidden}
+.wz-bar b{display:block;height:100%;width:0;background:var(--accent);border-radius:inherit}
+.wz-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wz-nav .wz-next{margin-inline-start:auto}
+.wz-go1{align-self:flex-start}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pick{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;text-align:start;padding:18px 20px;border:1px solid var(--line);border-radius:22px;background:#fff;color:var(--ink);min-height:92px;font-weight:600;transition:border-color var(--t-fast),background-color var(--t-fast),box-shadow var(--t-fast)}
+.pick b{font:600 1.12rem/1.2 var(--display)}
+.pick.gcal{flex-direction:row;align-items:center;justify-content:flex-start;direction:rtl}
+.pick:hover{border-color:rgb(13 116 128 / .4)}
+.pick[aria-pressed=true]{border-color:var(--forest);background:var(--mint);box-shadow:var(--shadow-1)}
+.c-role .roles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.c-role .role{flex-direction:column;align-items:flex-start;padding:16px 18px;min-height:84px;justify-content:center}
+.bento .wz .c-go{grid-column:auto}
+.xrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;padding:12px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.xrow .xw,.xrow .xNote{grid-column:1/-1}
+.xrow .xw .field{flex:1 1 140px}
+.xrow .del{padding:8px 10px;grid-row:1;grid-column:4}
+#xLineRows .field{flex:none}
+@media (max-width:640px){.picks,.c-role .roles{grid-template-columns:1fr}.xrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.xrow>.field.wide{grid-column:1/3}.xrow .del{grid-column:3}}
+@media (prefers-reduced-motion:no-preference){.bento>.wz:not([hidden]){animation:wzIn .28s var(--ease) both}.wz-bar b{transition:width var(--t-med) var(--ease)}}
+@keyframes wzIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
 <script>try{if(sessionStorage.getItem("bodekFlood")){document.documentElement.className+=" fl-in";setTimeout(function(){document.documentElement.classList.remove("fl-in")},2500)}}catch(e){}</script>
 </head>
@@ -425,34 +452,39 @@ body:has(#sbOpen){padding-bottom:0}
   <main class="main" id="pageMain" tabindex="-1">
     <header class="top">
       <h1>בדיקת <em>תלוש</em></h1>
-      <p class="lead">מעלים את התלוש, מוסיפים את המשמרות, ורואים אם שולם לך הכל. הקובץ נקרא על המכשיר שלך ולא עולה לשרת.</p>
+      <p class="lead">עוברים שלב אחרי שלב: התפקיד, המשמרות, כסף נוסף והתלוש. הקובץ נקרא על המכשיר שלך ולא עולה לשרת.</p>
     </header>
 
     <div class="bento">
-      <section class="card c-file" aria-labelledby="s1">
-        <div class="step"><b>1</b><h2 id="s1">התלוש</h2></div>
-        <label class="drop" for="pdf">
-          <input type="file" id="pdf" accept="application/pdf,.pdf">
-          <span class="filename" id="fname">בחר את קובץ ה-PDF של התלוש</span>
-          <span class="upl" id="upl" data-state="card" aria-live="polite">
-            <svg class="upl-clip" viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4L15 7.5"/></svg>
-            <span class="upl-name" id="uplName"></span>
-            <span class="upl-tag" id="uplTag">נבחר</span>
-            <i class="upl-bar" aria-hidden="true"><b id="uplFill"></b></i>
-          </span>
-          <span class="note">הקובץ המקורי שקיבלת ממערכת השכר, לא צילום. הוא נקרא רק במכשיר שלך ולא נשלח לשום מקום. תעודת זהות וחשבון בנק לא נקראים.</span>
-        </label>
+      <div class="wz-prog" id="wzProg" hidden>
+        <span class="wz-count" id="wzCount" aria-live="polite"></span>
+        <i class="wz-bar" aria-hidden="true"><b id="wzFill"></b></i>
+      </div>
+
+      <section class="card wz" data-step="start" aria-labelledby="sStart">
+        <h2 id="sStart" tabindex="-1">בודקים בכמה שלבים קצרים</h2>
+        <p class="note">בכל שלב שאלה אחת, ואי אפשר להמשיך בלי למלא אותה. כך שום פרט לא נשכח. בסוף רואים מה תקין ומה חסר, עם סכום והסבר.</p>
+        <button class="primary wz-go1" id="wzStart" type="button">התחל</button>
       </section>
 
-      <section class="card c-role" aria-labelledby="sRole">
-        <div class="step"><b>2</b><h2 id="sRole">התפקיד שלך</h2></div>
+      <section class="card wz" data-step="mode" aria-labelledby="sMode" hidden>
+        <h2 id="sMode" tabindex="-1">מה לחשב?</h2>
+        <div class="picks">
+          <button type="button" class="pick" data-mode="slip" aria-pressed="false"><b>חישוב תלוש</b><span class="note">יש לי תלוש, ואני רוצה לבדוק אם שולם לי הכל</span></button>
+          <button type="button" class="pick" data-mode="shifts" aria-pressed="false"><b>חישוב משמרות</b><span class="note">כמה אמור להגיע לי לפי המשמרות, בלי תלוש</span></button>
+        </div>
+        <div class="wz-nav"><button type="button" class="linkish wz-back">חזור</button></div>
+      </section>
+
+      <section class="card wz c-role" data-step="role" aria-labelledby="sRole" hidden>
+        <h2 id="sRole" tabindex="-1">התפקיד שלך</h2>
         <div class="roles" role="radiogroup" aria-labelledby="sRole">
-          <label class="role"><input type="radio" name="role" value="guard" checked><b>מאבטח</b><span class="note">47 ₪ לשעה</span></label>
+          <label class="role"><input type="radio" name="role" value="guard"><b>מאבטח</b><span class="note">47 ₪ לשעה</span></label>
           <label class="role"><input type="radio" name="role" value="ramash"><b>ראש משמרת (רמ"ש)</b><span class="note">52 ₪ לשעה</span></label>
-          <label class="role"><input type="radio" name="role" value="lead"><b>ראש צוות</b></label>
+          <label class="role"><input type="radio" name="role" value="lead"><b>ראש צוות</b><span class="note">לפי השכר שלך</span></label>
         </div>
         <div id="leadBox" hidden style="display:flex;flex-direction:column;gap:10px">
-          <div class="seg" role="radiogroup" aria-label="סוג השכר">
+          <div class="seg" role="radiogroup" aria-label="סוג השכר" hidden>
             <label><input type="radio" name="payType" value="hourly" checked>שעתי</label>
             <label><input type="radio" name="payType" value="global">גלובלי</label>
           </div>
@@ -460,41 +492,40 @@ body:has(#sbOpen){padding-bottom:0}
             <label class="field"><span>השכר שלך לשעה (₪)</span><input type="number" id="leadRate" inputmode="decimal" min="0" step="0.01" placeholder="למשל 55"></label>
           </div>
           <div class="fields" id="globalBox" hidden>
-            <label class="field"><span>שכר גלובלי לחודש (₪)</span><input type="number" id="leadGlobal" inputmode="decimal" min="0" step="1" placeholder="למשל 9000"></label>
+            <label class="field"><span>שכר גלובלי לחודש (₪)</span><input type="number" id="leadGlobal" inputmode="decimal" min="0" step="1"></label>
             <label class="field"><span>איפה הוא בתלוש</span><select id="leadLine"><option value="">קודם העלה את התלוש</option></select></label>
-            <label class="field"><span>ערך שעה לשעות נוספות (₪)</span><input type="number" id="leadHour" inputmode="decimal" min="0" step="0.01" placeholder="אם ריק: חלקי 182"></label>
+            <label class="field"><span>ערך שעה לשעות נוספות (₪)</span><input type="number" id="leadHour" inputmode="decimal" min="0" step="0.01"></label>
           </div>
         </div>
         <p class="note">מה שתקליד כאן נשאר רק במכשיר שלך, ונמחק כשסוגרים את הדף.</p>
+        <p class="err wz-why" role="alert" hidden></p>
+        <div class="wz-nav"><button type="button" class="linkish wz-back">חזור</button><button type="button" class="primary wz-next">המשך</button></div>
       </section>
 
-      <section class="card c-shifts" aria-labelledby="s2">
-        <div class="step"><b>3</b><h2 id="s2">המשמרות של החודש</h2></div>
+      <section class="card wz c-shifts" data-step="shifts" aria-labelledby="s2" hidden>
+        <h2 id="s2" tabindex="-1">המשמרות של החודש</h2>
         <div class="mix">
-          <label for="calMonth"><b>על איזה חודש הדיווח?</b></label><input type="month" id="calMonth" required>
-          <span class="note">חייב להיות החודש של התלוש.</span>
+          <label for="calMonth"><b>על איזה חודש?</b></label><input type="month" id="calMonth" required>
+          <span class="note" id="monthNote">בחישוב תלוש: החודש של התלוש.</span>
         </div>
-        <p class="err" id="monthWarn" hidden></p>
-        <div class="cal">
-          <div class="row">
-            <button type="button" id="calBtn" class="gcal" aria-label="מלא משמרות מ-Google Calendar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="#fff"/><path d="M5.5 2.5h13a3 3 0 0 1 3 3V7h-19V5.5a3 3 0 0 1 3-3z" fill="#4285F4"/><path d="M21.5 7v11.5a3 3 0 0 1-3 3H17V7z" fill="#FBBC04"/><path d="M2.5 18.5V17H17v4.5H5.5a3 3 0 0 1-3-3z" fill="#34A853"/><path d="M2.5 7H7v10H2.5z" fill="#EA4335"/><text x="12" y="15.6" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="7.5" fill="#4285F4">31</text></svg><span dir="rtl">מלא מ-<bdi>Google Calendar</bdi></span></button>
-          </div>
-          <label for="freeText" class="sub">או: כתוב את המשמרות בעצמך, איך שנוח לך (אפשר גם יחד עם היומן)</label>
-          <div id="freeBox" class="freebox">
-            <textarea id="freeText" rows="5" placeholder="למשל:&#10;1/11 בוקר&#10;2/11 לילה&#10;בוקר: 4/11, 5/11, 8/11&#10;3 צהריים&#10;מוצ&quot;ש 14/11&#10;20/11 7-15"></textarea>
-            <button type="button" id="freeRun">קרא את הרשימה</button>
-          </div>
-          <p class="note" id="calMsg" role="status" hidden></p>
-          <div id="calList" class="callist" hidden></div>
-          <p class="note unknown" id="mergeMsg" role="status" hidden></p>
+        <span class="sub">איך למלא את המשמרות?</span>
+        <div class="picks" id="fillPick">
+          <button type="button" id="calBtn" class="pick gcal" aria-pressed="false" aria-label="מלא משמרות מ-Google Calendar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="#fff"/><path d="M5.5 2.5h13a3 3 0 0 1 3 3V7h-19V5.5a3 3 0 0 1 3-3z" fill="#4285F4"/><path d="M21.5 7v11.5a3 3 0 0 1-3 3H17V7z" fill="#FBBC04"/><path d="M2.5 18.5V17H17v4.5H5.5a3 3 0 0 1-3-3z" fill="#34A853"/><path d="M2.5 7H7v10H2.5z" fill="#EA4335"/><text x="12" y="15.6" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="7.5" fill="#4285F4">31</text></svg><span dir="rtl">מלא מ-<bdi>Google Calendar</bdi></span></button>
+          <button type="button" id="manBtn" class="pick" aria-pressed="false"><b>מילוי ידני</b><span class="note">+ ו-− לכל סוג משמרת</span></button>
         </div>
-        <p class="total-row">סך הכל: <span class="total-hours num" id="shiftCount">0</span> משמרות · <span class="total-hours num" id="shiftHours">0</span> שעות</p>
-
-        <details class="others" id="manual"><summary>ספירה ידנית של משמרות (+ ו-−)</summary>
+        <p class="note" id="calMsg" role="status" hidden></p>
+        <div id="calList" class="callist" hidden></div>
+        <div id="manual" class="slot" hidden>
+          <span class="sub" id="manHead">כמה משמרות מכל סוג</span>
           <div id="primarySlot" class="slot"></div>
           <details class="others" id="ox-guard"><summary>עבדת גם כמאבטח?</summary><div class="slot"></div></details>
           <details class="others" id="ox-ramash"><summary>עבדת גם כרמ"ש?</summary><div class="slot"></div></details>
-        </details>
+          <details class="others" id="ovrBox"><summary>חלק מהמשמרות היו באורך אחר?</summary>
+            <div class="vars" id="ovrs"></div>
+            <button type="button" id="addOvr" class="linkish">+ שנה שעות למשמרות</button>
+          </details>
+        </div>
+        <p class="total-row">סך הכל: <span class="total-hours num" id="shiftCount">0</span> משמרות · <span class="total-hours num" id="shiftHours">0</span> שעות</p>
         <div hidden id="parking">
           <div id="leadBlock" class="slot">
             <span class="sub">המשמרות שלך כראש צוות</span>
@@ -521,27 +552,42 @@ body:has(#sbOpen){padding-bottom:0}
             <div class="counters two" id="row3"></div>
           </div>
         </div>
-
-        <details class="others" id="more"><summary>עוד אפשרויות: שעות אחרות, זמן נוסף, תוספות</summary>
-          <details class="others" id="ovrBox"><summary>חלק מהמשמרות היו באורך אחר?</summary>
-            <div class="vars" id="ovrs"></div>
-            <button type="button" id="addOvr" class="linkish">+ שנה שעות למשמרות</button>
-          </details>
-          <details class="others" id="extraBox"><summary>עבדת עוד זמן מעבר למשמרת?</summary>
-            <p class="note">שורה לכל פעם, עם תאריך ושעות. חובה לכתוב באיזו שעה, כדי שהשכר יחושב נכון (שעה נוספת, שבת וכו'). אם זה היה בחג, כתוב "חג" בשורה. בערב חג: "ערב חג". במוצאי חג: "מוצאי חג".</p>
-            <textarea id="extraText" class="extratext" rows="3" aria-label="זמן עבודה נוסף" placeholder="למשל:&#10;5/11 15:00-15:45&#10;עבדתי עוד 45 דק ב-12/11 מ-23:00"></textarea>
-            <p class="note" id="extraMsg" role="status" hidden></p>
-          </details>
-          <details class="others" id="varsBox"><summary>תוספות שמגיעות לך (לא חובה)</summary>
-            <p class="note">למשל שיחות טלפון או נסיעות במונית: שם, סכום ליחידה וכמות. אם התוספת מופיעה בתלוש, בחר את השורה שלה, והבודק ישווה.</p>
-            <div id="vars" class="vars"></div>
-            <button type="button" id="addVar" class="linkish">+ הוסף משתנה</button>
-          </details>
-        </details>
+        <p class="err wz-why" role="alert" hidden></p>
+        <div class="wz-nav"><button type="button" class="linkish wz-back">חזור</button><button type="button" class="primary wz-next">המשך</button></div>
       </section>
 
-      <div class="c-go">
-        <button class="primary" id="go" type="button" disabled>בדוק את התלוש</button>
+      <section class="card wz" data-step="extra" aria-labelledby="sExtra" hidden>
+        <h2 id="sExtra" tabindex="-1">כסף נוסף</h2>
+        <p class="note">שעות מעבר למשמרות הרגילות, החזרים, בונוסים וכל תשלום אחר על החודש הזה. לכל שורה בוחרים סיבה. שעות עבודה נבדקות לפי חוקי העבודה, כולל שעות נוספות ושבת. החזר או בונוס נבדקים כסכום, בלי שעות נוספות.</p>
+        <div id="xrows" class="vars"></div>
+        <button type="button" id="addX" class="linkish">+ הוסף שורה</button>
+        <p class="err wz-why" role="alert" hidden></p>
+        <div class="wz-nav"><button type="button" class="linkish wz-back">חזור</button><button type="button" class="primary wz-next">המשך</button></div>
+      </section>
+
+      <section class="card wz c-file" data-step="file" aria-labelledby="s1" hidden>
+        <h2 id="s1" tabindex="-1">התלוש</h2>
+        <label class="drop" for="pdf">
+          <input type="file" id="pdf" accept="application/pdf,.pdf">
+          <span class="filename" id="fname">בחר את קובץ ה-PDF של התלוש</span>
+          <span class="upl" id="upl" data-state="card" aria-live="polite">
+            <svg class="upl-clip" viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4L15 7.5"/></svg>
+            <span class="upl-name" id="uplName"></span>
+            <span class="upl-tag" id="uplTag">נבחר</span>
+            <i class="upl-bar" aria-hidden="true"><b id="uplFill"></b></i>
+          </span>
+          <span class="note">הקובץ המקורי שקיבלת ממערכת השכר, לא צילום. הוא נקרא רק במכשיר שלך ולא נשלח לשום מקום. תעודת זהות וחשבון בנק לא נקראים.</span>
+        </label>
+        <p class="err" id="monthWarn" hidden></p>
+        <div id="xLines" class="slot" hidden>
+          <span class="sub">איפה כל תשלום נוסף מופיע בתלוש?</span>
+          <div id="xLineRows" class="vars"></div>
+        </div>
+        <div class="wz-nav"><button type="button" class="linkish wz-back">חזור</button></div>
+      </section>
+
+      <div class="c-go" id="goBox" hidden>
+        <button class="primary" id="go" type="button" disabled>חישוב התלוש</button>
         <div id="error" class="err" hidden></div>
       </div>
 
@@ -938,19 +984,19 @@ function check(slip, shifts, opts = {}){
     const miss = worked - paidHours, hr = expRate || rate;
     add('gap', 'חסרות שעות', `עבדת ${fmtH(worked)} שעות לפי המשמרות, ושולמו ${fmtH(paidHours)}. חסרות ${fmtH(miss)} שעות, לפי ${fmt(hr)} ₪ לשעה.`, r2(miss * hr));
   } else if (paidHours - worked > 0.01){
-    add('info', 'שעות עבודה', `ספרת ${fmtH(worked)} שעות, ובתלוש שולמו ${fmtH(paidHours)}, כלומר ${fmtH(paidHours - worked)} שעות יותר. כנראה חסרה משמרת ברשימה. בדוק את המשמרות למעלה ותקן, ואז בדוק שוב.`);
+    add('info', 'שעות עבודה', `ספרת ${fmtH(worked)} שעות, ובתלוש שולמו ${fmtH(paidHours)}, כלומר ${fmtH(paidHours - worked)} שעות יותר. כנראה חסרה משמרת. חזור לשלב המשמרות, תקן ובדוק שוב.`);
   } else add('ok', 'שעות עבודה', `עבדת ${fmtH(worked)} שעות, ושולמו ${fmtH(paidHours)}` + (extra.length ? ` (מתוכן ${fmtH(extra.reduce((a, l) => a + l.qty, 0))} בתוספת: ${extra.map(l => l.name.replace(/שעות\s*/, '')).join(', ')}).` : '.'));
 
   // 2. תעריף, או שכר גלובלי
   if (isGlobal){
     if (!(PR.leadGlobal > 0)) add('skip', 'שכר גלובלי', 'לא הקלדת את השכר הגלובלי, ולכן אין למה להשוות.');
-    else if (!globalLine) add('skip', 'שכר גלובלי', 'בחר בשלב 2 באיזו שורה בתלוש מופיע השכר הגלובלי.');
+    else if (!globalLine) add('skip', 'שכר גלובלי', 'לא נבחרה שורה בתלוש לשכר הגלובלי.');
     else if (PR.leadGlobal - globalLine.amount > 0.5) add('gap', 'שכר גלובלי', `השכר הגלובלי שלך ${fmt(PR.leadGlobal)} ₪, ובשורה "${globalLine.name}" שולמו ${fmt(globalLine.amount)} ₪.`, r2(PR.leadGlobal - globalLine.amount));
     else add('ok', 'שכר גלובלי', `בשורה "${globalLine.name}" שולמו ${fmt(globalLine.amount)} ₪, כמו השכר הגלובלי שהקלדת.` + (hourValue ? ` שעות נוספות נבדקות לפי ${fmt(hourValue)} ₪ לשעה${PR.leadHour > 0 ? '' : ` (השכר חלקי ${R.globalDivisor})`}.` : ''));
   }
   if (baseLines.length){
     const bq = baseLines.reduce((a, l) => a + l.qty, 0), paidRate = r2(baseLines.reduce((a, l) => a + (l.amount || 0), 0) / bq);
-    if (expRate == null) add('skip', 'תעריף לשעה', `בתלוש ${fmt(paidRate)} ₪ לשעה. כדי לבדוק אותו, הקלד בשלב 2 את התעריף שלך` + (missingRate.length ? ` למשמרות ${missingRate.map(k => KIND_NAME[k]).join(' ול')}.` : '.'));
+    if (expRate == null) add('skip', 'תעריף לשעה', `בתלוש ${fmt(paidRate)} ₪ לשעה. כדי לבדוק אותו, הקלד בשלב התפקיד את התעריף שלך` + (missingRate.length ? ` למשמרות ${missingRate.map(k => KIND_NAME[k]).join(' ול')}.` : '.'));
     else if (expRate - paidRate > 0.005) add('gap', 'תעריף לשעה', `בתלוש שולמו ${fmt(paidRate)} ₪ לשעה. לפי ${rateHow}.`, r2((expRate - paidRate) * bq));
     else add('ok', 'תעריף לשעה', `${fmt(paidRate)} ₪ לשעה, כמו שמגיע (${rateHow}).`);
     if (expRate != null && expRate + 0.001 < R.sectorMinHour) add('info', 'שכר מינימום בענף', `השכר שהקלדת (${fmt(expRate)} ₪) נמוך משכר המינימום בענף (${fmt(R.sectorMinHour)} ₪ לשעה). כדאי לבדוק.`);
@@ -961,7 +1007,7 @@ function check(slip, shifts, opts = {}){
     const P = paidHoursByKind(L, rate, baseRateSlip);
     const parts = h => [h.h125 && `${fmtH(h.h125)} ב-125%`, h.h150 && `${fmtH(h.h150)} ב-150%`, h.sh150 && `${fmtH(h.sh150)} שעות שבת וחג`, h.sh175 && `${fmtH(h.sh175)} שעות נוספות בשבת (175%)`, h.sh200 && `${fmtH(h.sh200)} שעות נוספות בשבת (200%)`].filter(Boolean).join(', ') || 'אין';
     if (!hasShifts) add('skip', 'שעות נוספות', `בתלוש שולמו: ${parts(P)}. כדי לבדוק אם זה נכון, הוסף את המשמרות למעלה.`);
-    else if (missingRate.some(k => k !== 'ramash')) add('skip', 'שעות נוספות', `בתלוש שולמו: ${parts(P)}. כדי לבדוק, הקלד בשלב 2 את התעריף שלך למשמרות ${missingRate.map(k => KIND_NAME[k]).join(' ול')}.`);
+    else if (missingRate.some(k => k !== 'ramash')) add('skip', 'שעות נוספות', `בתלוש שולמו: ${parts(P)}. כדי לבדוק, הקלד בשלב התפקיד את התעריף שלך למשמרות ${missingRate.map(k => KIND_NAME[k]).join(' ול')}.`);
     else {
       const E = expectedHours(shifts);
       let expPrem = expPremAll, expLow = expPremLow, nineNote = '';
@@ -1338,33 +1384,15 @@ function renderCalendar(items){
   applyCalendar(items);
 }
 function applyCalendar(items){ calSel = items.filter(i => i.on); applySources(); }
-/* היומן והרשימה החופשית נספרים יחד (החלטה 49). משמרת מהרשימה שחופפת בזמן למשמרת מסומנת ביומן נספרת פעם אחת, ומוצגת כחפיפה */
-let calSel = [], freeRes = null, lastFill = null;
+/* המשמרות שסומנו ביומן נכנסות למונים של הדרגה שנבחרה. אפשר לתקן אותן במונים */
+let calSel = [], lastFill = null;
 function applySources(){
-  const tally = {}, dups = [];
-  const add = (type, n) => { tally[type] = (tally[type] || 0) + n; };
-  for (const c of calSel) add(c.type, 1);
-  let undated = 0;
-  if (freeRes){
-    for (const it of freeRes.items){
-      const hit = calSel.find(c => c.date < it.end && it.date < c.end);
-      if (hit) dups.push(`"${it.text}" חופפת ל${TYPE_LABEL[hit.type]} ביומן ב-${hit.date.getDate()}/${hit.date.getMonth() + 1} (${hm(hit.date)}–${hm(hit.end)})`);
-      else add(it.type, 1);
-    }
-    // משמרות בלי תאריך ("3 צהריים"): נספרות, אבל אי אפשר לבדוק להן חפיפה
-    const dated = {}; for (const it of freeRes.items) dated[it.type] = (dated[it.type] || 0) + 1;
-    for (const [type, n] of Object.entries(freeRes.counts)){ const u = n - (dated[type] || 0); if (u > 0){ add(type, u); undated += u; } }
-  }
+  const tally = {};
+  for (const c of calSel) tally[c.type] = (tally[c.type] || 0) + 1;
   const K = fillKind();
   if (lastFill && lastFill !== K) for (const t of SHIFT_TYPES) if (t.kind === lastFill) setCount(t.id, 0); // החלפת תפקיד: המשמרות עוברות, לא נספרות פעמיים
   lastFill = K;
   for (const t of SHIFT_TYPES) if (t.kind === K) setCount(t.id, tally[t.base] || 0);
-  const box = document.getElementById('mergeMsg');
-  const parts = [];
-  if (dups.length) parts.push(`<b>${dups.length === 1 ? 'נמצאה משמרת אחת שרשומה גם ביומן וגם ברשימה, והיא נספרה' : `נמצאו ${dups.length} משמרות שרשומות גם ביומן וגם ברשימה, והן נספרו`} פעם אחת:</b> ${esc(dups.join(' · '))}.`);
-  if (undated && calSel.length) parts.push(undated === 1 ? 'משמרת אחת מהרשימה בלי תאריך נוספה על היומן. אי אפשר לבדוק אם היא חופפת. אם היא כבר ביומן, מחק אותה מהרשימה.'
-    : `${undated} משמרות מהרשימה בלי תאריך נוספו על היומן. אי אפשר לבדוק אם הן חופפות. אם הן כבר ביומן, מחק אותן מהרשימה.`);
-  box.innerHTML = parts.join(' '); box.hidden = !parts.length;
 }
 // ימי חג שבהם אסור לעבוד (בלי ערב חג ובלי חול המועד)
 const HOLIDAY_RE = /ראש השנה|יום כיפור|יום הכיפורים|סוכות|שמחת תורה|שמיני עצרת|פסח|שבועות|יום העצמאות|Rosh Hashana|Yom Kippur|Sukkot|Shmini Atzeret|Simchat Torah|Pesach|Passover|Shavuot|Independence/i;
@@ -1426,67 +1454,6 @@ async function readGoogle(){
 document.getElementById('calBtn').addEventListener('click', fillFromGoogle);
 window.__showCalendar = (events, ym) => renderCalendar(classifyEvents(events, ym, new Set()));
 
-/* ===================== רשימה חופשית ===================== */
-// מבין שורות כמו "1/11 בוקר", "בוקר: 4/11, 5/11", "3 צהריים", "מוצ"ש 14/11", "20/11 7-15"
-const KIND_RE = [
-  ['motzash', /מוצ["״']?ש|מוצאי ?שבת|מוצש|מוצ["״']?ח|מוצאי ?(ה)?חג/],
-  ['friNight', /(לילה|ליל) (של )?(יום )?שישי|שישי (ב)?לילה|ליל שבת/],
-  ['night', /לילה|לילות/],
-  ['friNoon', /(צהר[יי]?ים|צהריים|אחה["״]?צ|ערבי?) (של )?(יום )?שישי|שישי (ב)?(צהר|אחה|ערב)|ערבי? (ה)?חג|ערבי? שבת/],
-  ['noon', /צהר[יי]?ים|צהריים|ערב|אחה["״]?צ|אחר הצהריים/],
-  ['morning', /בוקר|בקרים/],
-  ['holiday', /(^|[^א-ת])חג/],
-  ['shabbat', /שבת/],
-];
-const KIND_TIMES = {morning: ['07:00', '15:00'], noon: ['15:00', '23:00'], night: ['23:00', '07:00'], motzash: ['23:00', '07:00'], friNight: ['23:00', '07:00'], friNoon: ['15:00', '23:00'], shabbat: ['07:00', '15:00'], holiday: ['07:00', '15:00']};
-function kindOf(s){ for (const [k, re] of KIND_RE) if (re.test(s)) return k; return null; }
-function parseFreeText(text, ym){
-  const year = Number((ym || '').slice(0, 4)) || new Date().getFullYear();
-  const counts = {}, read = [], unknown = [], items = []; // items: משמרות עם תאריך ושעות, לבדיקת חפיפה עם היומן
-  for (const t of SHIFT_TYPES) counts[t.id] = 0;
-  for (const line of String(text).split(/\r?\n/)){
-    let lineKind = kindOf(line);
-    for (let seg of line.split(/[,;،]+/)){
-      seg = seg.trim(); if (!seg) continue;
-      const dm = /(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?/.exec(seg);
-      let rest = dm ? seg.replace(dm[0], ' ') : seg;
-      const tm = /(\d{1,2})(?::(\d\d))?\s*[-–—]\s*(\d{1,2})(?::(\d\d))?/.exec(rest);
-      if (tm) rest = rest.replace(tm[0], ' ');
-      const kind = kindOf(seg) || lineKind;
-      if (kindOf(seg)) lineKind = kindOf(seg);
-      if (dm){ // משמרת עם תאריך: היום בשבוע קובע שבת ומוצ"ש
-        let y = dm[3] ? Number(dm[3]) : year; if (y < 100) y += 2000;
-        const date = `${y}-${pad(dm[2])}-${pad(dm[1])}`;
-        if (ym && date.slice(0, 7) !== ym){ unknown.push(seg + ' (לא בחודש הדיווח)'); continue; } // רק משמרות מהחודש שנבחר
-        let [st, en] = tm ? [`${pad(tm[1])}:${tm[2] || '00'}`, `${pad(tm[3])}:${tm[4] || '00'}`] : (KIND_TIMES[kind] || []);
-        if (!st){ unknown.push(seg); continue; }
-        const s = new Date(`${date}T${st}:00`), e = new Date(`${date}T${en}:00`); if (e <= s) e.setDate(e.getDate() + 1);
-        if (isNaN(s)){ unknown.push(seg); continue; }
-        const it = classifyEvents([{summary: 'משמרת', start: {dateTime: `${date}T${st}:00`}, end: {dateTime: e.toISOString()}}], dKey(s).slice(0, 7), new Set())[0];
-        let type = it && it.shift ? it.type : kind;
-        if (['holiday', 'shabbat', 'motzash', 'friNight', 'friNoon'].includes(kind) && !(it && it.type === 'friNoon')) type = kind; // מה שהעובד כתב גובר
-        if (!type || !(type in counts)){ unknown.push(seg); continue; }
-        counts[type]++; read.push(`${dm[1]}/${dm[2]} ${TYPE_LABEL[type]}`);
-        items.push({date: s, end: e, type, text: seg});
-      } else if (kind){ // בלי תאריך: מספר + סוג, למשל "3 צהריים"
-        const n = Number((rest.match(/\d+/) || [])[0] || 1);
-        counts[kind] += n; read.push(`${n} ${TYPE_LABEL[kind]}`);
-      } else unknown.push(seg);
-    }
-  }
-  return {counts, read, unknown, items};
-}
-document.getElementById('freeRun').addEventListener('click', () => {
-  const msg = document.getElementById('calMsg'); msg.hidden = false;
-  document.getElementById('calList').hidden = true;
-  const r = parseFreeText(document.getElementById('freeText').value, document.getElementById('calMonth').value);
-  freeRes = r;
-  const total = Object.values(r.counts).reduce((a, b) => a + b, 0);
-  msg.innerHTML = (total ? `מהרשימה קראתי ${total} משמרות: ${esc(SHIFT_TYPES.filter(t => r.counts[t.id]).map(t => `${r.counts[t.id]} ${t.label}`).join(', '))}. אפשר לתקן במונים למטה.` : 'לא הצלחתי לקרוא משמרות מהרשימה.')
-    + (r.unknown.length ? ` <span class="unknown">לא הבנתי: ${esc(r.unknown.join(' · '))}</span>` : '');
-  applySources();
-});
-
 // לפני שהאתר מחובר לגוגל: יומן מומצא שמראה איך הזיהוי עובד
 function showCalendarDemo(){
   const E = (t, a, b) => ({summary: t, start: {dateTime: a + ':00+03:00'}, end: {dateTime: b + ':00+03:00'}});
@@ -1501,43 +1468,52 @@ function showCalendarDemo(){
   msg.textContent = 'דוגמה עם יומן מומצא: החיבור לגוגל יעבוד באתר הקבוע של הבודק. ' + msg.textContent;
 }
 // המשמרות כמו שהבדיקה מקבלת אותן: המונים, אורך משמרת רמ"ש, ומשמרות באורך אחר
-function currentShifts(){
+// counterShifts: רק מה שסומן בשלב המשמרות (ל"סך הכל" שם)
+function counterShifts(){
   const ovr = [...document.querySelectorAll('#ovrs .ovr')].map(r => ({type: r.querySelector('.oType').value, n: parseInt(r.querySelector('.oN').value) || 0, hours: parseFloat(r.querySelector('.oH').value) || 0}));
   const len = Number((document.querySelector('input[name=rLen]:checked') || {}).value) || 12;
   const c = {...counts};
-  if (document.querySelector('input[name=role]:checked').value !== 'lead') for (const t of SHIFT_TYPES) if (t.kind === 'lead') c[t.id] = 0; // המונים של ראש צוות מוסתרים כשהתפקיד אחר
-  return {...c, _len: len, _ovr: ovr.concat(extraOvr(len))};
+  if (roleNow() !== 'lead') for (const t of SHIFT_TYPES) if (t.kind === 'lead') c[t.id] = 0; // המונים של ראש צוות מוסתרים כשהתפקיד אחר
+  return {...c, _len: len, _ovr: ovr};
+}
+// currentShifts: מה שהבדיקה מקבלת. כסף נוסף מסוג עבודה נכנס כאן: משמרת שהתארכה נספרת כמשמרת אחת באורך אחר,
+// ושעות ביום בלי משמרת נספרות כמשמרת נפרדת. כך שעות נוספות ושבת מחושבות לפי היום, כמו בחוק
+function currentShifts(){
+  const sh = counterShifts(), W = xWork();
+  const xo = W.att.map(g => ({type: g.type, n: 1, hours: typeHours(SHIFT_TYPES.find(x => x.id === g.type), sh) + (g.pre + g.post) / 60, pre: g.pre / 60}));
+  for (const s of W.solo){ sh[s.type] = (sh[s.type] || 0) + 1; xo.push({type: s.type, n: 1, hours: s.h, pre: s.pre || 0}); }
+  sh._ovr = sh._ovr.concat(xo);
+  return sh;
 }
 function updateTotals(){
-  renderExtras();
-  const S = summarize(currentShifts());
+  if (document.querySelector('#xrows .xrow')) renderX();
+  const S = summarize(counterShifts());
   document.getElementById('shiftCount').textContent = S.count;
   document.getElementById('shiftHours').textContent = fmtH(S.hours);
 }
+function roleNow(){ const r = document.querySelector('input[name=role]:checked'); return r ? r.value : 'guard'; }
 buildCounters();
 
 /* ===================== דרגה, שכר אישי ותוספות (שלבים 2 ו-4). רק בזיכרון של הדף ===================== */
 const numVal = id => { const v = parseFloat(document.getElementById(id).value); return v > 0 ? v : 0; };
 function getProfile(){
-  const role = document.querySelector('input[name=role]:checked').value;
+  const role = roleNow();
   return {
     role,
     payType: document.querySelector('input[name=payType]:checked').value,
     leadRate: numVal('leadRate'), leadGlobal: numVal('leadGlobal'), leadHour: numVal('leadHour'),
     leadGuardRate: numVal('leadGuardRate'), leadRamashRate: numVal('leadRamashRate'),
     leadLine: document.getElementById('leadLine').value,
-    vars: [...document.querySelectorAll('#vars .var')].map(r => ({
-      name: r.querySelector('.vName').value.trim(), unit: parseFloat(r.querySelector('.vUnit').value) || 0,
-      qty: parseFloat(r.querySelector('.vQty').value) || 0, line: r.querySelector('.vLine').value})),
+    vars: xRows().filter(r => r.ok && !r.why.work).map(r => ({name: r.why.label, unit: r.rate, qty: r.hours, line: r.line === 'auto' ? '' : r.line})),
   };
 }
 // הדרגה קובעת אילו מונים למעלה: רמ"ש רואה קודם את משמרות הרמ"ש, ומשמרות כמאבטח מתחת ל"עבדת גם כמאבטח?"
 // יומן ורשימה חופשית ממלאים את המשמרות של הדרגה שנבחרה (לרמ"ש: משמרות מאבטח, כי משמרות רמ"ש לא מזוהות מהיומן)
-const fillKind = () => document.querySelector('input[name=role]:checked').value === 'lead' ? 'lead' : 'guard';
+const fillKind = () => roleNow() === 'lead' ? 'lead' : 'guard';
 // הדרגה קובעת אילו מונים למעלה. כל אחד יכול להוסיף גם משמרות מסוג אחר (החלטה 47)
 const KIND_BLOCK = {guard: 'guardBlock', ramash: 'ramBlock', lead: 'leadBlock'};
 function syncRole(){
-  const role = document.querySelector('input[name=role]:checked').value, $ = id => document.getElementById(id);
+  const role = roleNow(), $ = id => document.getElementById(id);
   $('leadBox').hidden = role !== 'lead';
   for (const k in KIND_BLOCK){
     const block = $(KIND_BLOCK[k]), box = $('ox-' + k);
@@ -1550,7 +1526,7 @@ function syncRole(){
   const global = document.querySelector('input[name=payType]:checked').value === 'global';
   $('hourlyBox').hidden = global;
   $('globalBox').hidden = !global;
-  if (typeof calSel !== 'undefined' && (calSel.length || freeRes)) applySources();
+  if (typeof calSel !== 'undefined' && calSel.length) applySources();
   if (typeof updateTotals === 'function') updateTotals(); // הדרגה קובעת לאיזה מונים נכנסות משמרות היומן והרשימה
 }
 document.querySelectorAll('input[name=role]').forEach(r => r.addEventListener('change', syncRole));
@@ -1564,7 +1540,7 @@ document.querySelectorAll('input[name=rLen]').forEach(r => r.addEventListener('c
 let ovrSeq = 0;
 document.getElementById('addOvr').addEventListener('click', () => {
   const k = ++ovrSeq, row = document.createElement('div'); row.className = 'ovr';
-  row.innerHTML = `<label class="field wide"><span>סוג המשמרת</span><select class="oType" id="oType${k}">${SHIFT_TYPES.filter(t => t.kind !== 'lead' || document.querySelector('input[name=role]:checked').value === 'lead').map(t => `<option value="${t.id}">${t.kind === 'guard' ? '' : esc(KIND_NAME[t.kind]) + ': '}${esc(SHIFT_NAME[t.base])}</option>`).join('')}</select></label>
+  row.innerHTML = `<label class="field wide"><span>סוג המשמרת</span><select class="oType" id="oType${k}">${SHIFT_TYPES.filter(t => t.kind !== 'lead' || roleNow() === 'lead').map(t => `<option value="${t.id}">${t.kind === 'guard' ? '' : esc(KIND_NAME[t.kind]) + ': '}${esc(SHIFT_NAME[t.base])}</option>`).join('')}</select></label>
     <label class="field"><span>כמה משמרות</span><input class="oN" id="oN${k}" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
     <label class="field"><span>שעות בכל אחת</span><input class="oH" id="oH${k}" type="number" inputmode="decimal" min="1" max="24" step="0.5" placeholder="למשל 10"></label>
     <button type="button" class="del" aria-label="מחק">✕</button>`;
@@ -1573,22 +1549,18 @@ document.getElementById('addOvr').addEventListener('click', () => {
   document.getElementById('ovrs').appendChild(row);
   row.querySelector('.oType').focus();
 });
-/* ===================== הערות: זמן עבודה נוסף ===================== */
-// "5/11 15:00-15:45" או "עוד 45 דק ב-5/11 מ-15:00". חובה תאריך ושעה. הזמן מתחבר למשמרת שהוא צמוד אליה:
-// נגמר ב-07:00/15:00/23:00 = לפני בוקר/צהריים/לילה. מתחיל ב-15:00/23:00/07:00 = אחרי בוקר/צהריים/לילה (של אתמול).
-// סוג המשמרת לפי היום (שישי צהריים, שבת, מוצ"ש), ואז החישוב הרגיל: שעות נוספות, שבת מ-16:00 וכו'
+/* ===================== כסף נוסף: שורות של סיבה, ₪ לשעה ומספר שעות (בלי כתיבה חופשית) ===================== */
+// הסיבה קובעת איך בודקים: עבודה (1) נכנסת לשעות ולשעות הנוספות לפי החוק, יחד עם המשמרת של אותו יום.
+// כסף (0) נבדק כסכום (₪ לשעה כפול שעות) מול השורה בתלוש, בלי שעות נוספות
+const XR = [
+  ['fill', 'מילוי שעות של עובד אחר', 1], ['extend', 'הארכת משמרת', 1], ['work', 'עבודה נוספת (תדריך, הדרכה, מטווח)', 1],
+  ['travel', 'החזר נסיעות', 0], ['bonus', 'בונוס או מענק', 0], ['expense', 'החזר הוצאות', 0], ['other', 'תשלום אחר', 0],
+];
+const XR_BY = Object.fromEntries(XR.map(x => [x[0], {id: x[0], label: x[1], work: !!x[2]}]));
+// ניחוש השורה בתלוש לכל תשלום. העובד רואה את הבחירה ויכול לשנות
+const XLINE_RE = {travel: [/החזר.*נסיע|נסיע.*החזר|מונית/, /נסיע/], bonus: [/בונוס|מענק|פרמי/], expense: [/החזר הוצ|הוצאות/, /החזר|טלפון/]};
+const SHIFT_START = {morning: 420, noon: 900, night: 1380};
 const fmtMin = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
-function parseDur(t){
-  let m;
-  if (/שעה וחצי/.test(t)) return 90;
-  if (/חצי שעה/.test(t)) return 30;
-  if (/רבע שעה/.test(t)) return 15;
-  if (/שעתיים/.test(t)) return 120;
-  if ((m = /(\d+(?:\.\d+)?)\s*(?:דקות|דקה|דק'?|ד'|min)/.exec(t))) return Math.round(parseFloat(m[1]));
-  if ((m = /(\d+(?:\.\d+)?)\s*(?:שעות|שעה|ש')/.exec(t))) return Math.round(parseFloat(m[1]) * 60);
-  if (/(^|[^א-ת])שעה($|[^א-ת])/.test(t)) return 60;
-  return 0;
-}
 function shiftAt(base, d, hol){ // סוג המשמרת לפי היום שבו היא מתחילה. hol: 'hol' (התאריך הוא חג), 'eve' (ערב חג), 'mots' (מוצאי חג). חג = שבת
   const dow = d.getDay();
   if (hol === 'hol') return base === 'night' ? 'motzash' : 'holiday';
@@ -1598,85 +1570,145 @@ function shiftAt(base, d, hol){ // סוג המשמרת לפי היום שבו ה
   if (base === 'noon') return dow === 5 ? 'friNoon' : dow === 6 ? 'shabbat' : 'noon';
   return dow === 6 ? 'shabbat' : 'morning';
 }
-function parseExtras(text, ym, role){
-  const year = Number((ym || '').slice(0, 4)) || new Date().getFullYear();
-  const items = [], errs = [];
-  for (const raw of String(text).split(/\r?\n/)){
-    const line = raw.trim(); if (!line) continue;
-    const dm = /(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?/.exec(line);
-    if (!dm){ errs.push(`"${line}": חסר תאריך. למשל 5/11 15:00-15:45`); continue; }
-    let y = dm[3] ? Number(dm[3]) : year; if (y < 100) y += 2000;
-    const day = new Date(y, Number(dm[2]) - 1, Number(dm[1]));
-    if (isNaN(day) || day.getDate() !== Number(dm[1])){ errs.push(`"${line}": תאריך לא תקין`); continue; }
-    if (ym && dKey(day).slice(0, 7) !== ym){ errs.push(`"${line}": התאריך לא בחודש הדיווח`); continue; }
-    let rest = line.replace(dm[0], ' ');
-    const times = [...rest.matchAll(/(\d{1,2}):(\d\d)/g)].map(m => Number(m[1]) * 60 + Number(m[2]));
-    const untilTime = /עד\s*(ה?שעה\s*)?\d{1,2}:\d\d/.test(rest);
-    rest = rest.replace(/(\d{1,2}):(\d\d)/g, ' ');
-    let st, en;
-    if (times.length >= 2){ [st, en] = times; }
-    else if (times.length === 1){
-      const dur = parseDur(rest);
-      if (!dur){ errs.push(`"${line}": כמה זמן? כתוב גם שעת סיום, למשל ${fmtMin(times[0])}-${fmtMin(times[0] + 45)}`); continue; }
-      if (untilTime){ en = times[0]; st = en - dur; } else { st = times[0]; en = st + dur; }
-    } else {
-      const r = /(^|[^\d])(\d{1,2})\s*[-–—]\s*(\d{1,2})($|[^\d])/.exec(rest);
-      if (!r){ errs.push(`"${line}": חסרה השעה. כתוב מאיזו שעה עד איזו שעה, למשל ${dm[0]} 15:00-15:45`); continue; }
-      st = Number(r[2]) * 60; en = Number(r[3]) * 60;
+function roleRateNow(){ const r = roleNow(); return r === 'lead' ? numVal('leadRate') : RULESETS[0].roleRates[r] || 0; }
+let xSeq = 0;
+function addXRow(){
+  const k = ++xSeq, row = document.createElement('div'); row.className = 'xrow'; row.dataset.line = 'auto';
+  row.innerHTML = `<label class="field wide"><span>סיבה</span><select class="xWhy" id="xWhy${k}"><option value="">בחר סיבה</option>${XR.map(x => `<option value="${x[0]}">${esc(x[1])}</option>`).join('')}</select></label>
+    <label class="field"><span>₪ לשעה</span><input class="xRate" id="xRate${k}" type="number" inputmode="decimal" min="0" step="0.01"></label>
+    <label class="field"><span>מספר שעות</span><input class="xH" id="xH${k}" type="number" inputmode="decimal" min="0" max="24" step="0.25"></label>
+    <div class="xw fields" hidden>
+      <label class="field"><span>תאריך</span><input class="xDate" id="xDate${k}" type="date"></label>
+      <label class="field"><span>שעת התחלה</span><input class="xStart" id="xStart${k}" type="time" step="900"></label>
+      <label class="field"><span>באותו יום עבדת גם משמרת רגילה?</span><select class="xWith" id="xWith${k}"><option value="">בחר</option><option value="none">לא, רק את השעות האלה</option><option value="morning">כן, בוקר</option><option value="noon">כן, צהריים</option><option value="night">כן, לילה</option></select></label>
+      <label class="field"><span>חג?</span><select class="xHol" id="xHol${k}"><option value="">לא</option><option value="hol">חג</option><option value="eve">ערב חג</option><option value="mots">מוצאי חג</option></select></label>
+    </div>
+    <p class="note xNote" hidden></p>
+    <button type="button" class="del" aria-label="מחק את השורה">✕</button>`;
+  const q = c => row.querySelector(c);
+  q('.xWhy').addEventListener('change', () => {
+    const x = XR_BY[q('.xWhy').value];
+    if (x && x.work && !q('.xRate').value && roleRateNow()) q('.xRate').value = roleRateNow(); // שעות עבודה: התעריף של התפקיד
+    updateTotals();
+  });
+  row.querySelectorAll('input,select').forEach(el => el.addEventListener('input', updateTotals));
+  q('.del').addEventListener('click', () => { row.remove(); updateTotals(); wzSync(); });
+  document.getElementById('xrows').appendChild(row);
+  updateTotals(); wzSync();
+  q('.xWhy').focus();
+  return row;
+}
+document.getElementById('addX').addEventListener('click', addXRow);
+// כל השורות כנתונים, עם מה שחסר בכל אחת
+function xRows(){
+  const ym = document.getElementById('calMonth').value;
+  return [...document.querySelectorAll('#xrows .xrow')].map((r, i) => {
+    const q = c => r.querySelector(c), x = XR_BY[q('.xWhy').value] || null;
+    const o = {el: r, n: i + 1, why: x, rate: parseFloat(q('.xRate').value) || 0, hours: parseFloat(q('.xH').value) || 0,
+      date: q('.xDate').value, start: q('.xStart').value, with: q('.xWith').value, hol: q('.xHol').value, line: r.dataset.line, miss: []};
+    if (!x) o.miss.push('סיבה');
+    if (!(o.rate > 0)) o.miss.push('₪ לשעה');
+    if (!(o.hours > 0)) o.miss.push('מספר שעות');
+    if (x && x.work){
+      if (!o.date) o.miss.push('תאריך'); else if (ym && o.date.slice(0, 7) !== ym) o.miss.push('תאריך בחודש שבחרת');
+      if (!o.start) o.miss.push('שעת התחלה');
+      if (!o.with) o.miss.push('אם עבדת גם משמרת באותו יום');
+      if (o.hours > 16) o.miss.push('עד 16 שעות');
     }
-    if (st < 0) st += 1440;
-    if (en <= st) en += 1440;
-    const mins = en - st;
-    if (!(mins > 0 && mins <= 12 * 60)){ errs.push(`"${line}": משך לא סביר`); continue; }
-    const E = en % 1440, S0 = st % 1440, date = new Date(day);
-    let base = null, pre = false;
-    if (role === 'ramash') base = day.getDay() === 5 ? 'rFri' : 'rDay'; // רמ"ש: כל השעות באותו תעריף
-    else if (E === 420){ base = 'morning'; pre = true; if (en >= 1440) date.setDate(date.getDate() + 1); }
-    else if (E === 900){ base = 'noon'; pre = true; }
-    else if (E === 1380){ base = 'night'; pre = true; }
-    else if (S0 === 900) base = 'morning';
-    else if (S0 === 1380) base = 'noon';
-    else if (S0 === 420){ base = 'night'; date.setDate(date.getDate() - 1); }
-    if (!base){ errs.push(`"${line}": ${fmtMin(st)}–${fmtMin(en)} לא צמוד לתחילה או לסוף של משמרת (07:00, 15:00, 23:00). אם זו משמרת נפרדת, כתוב אותה ברשימת המשמרות למעלה`); continue; }
-    const hk = /ערב\s*(ה)?חג/.test(line) ? 'eve' : /מוצאי\s*(ה)?חג|מוצ["״']?ח/.test(line) ? 'mots' : /חג/.test(line) ? 'hol' : '';
-    const type = role === 'ramash' ? base : shiftAt(base, date, hk);
-    items.push({line, date, st, en, mins, type, pre, key: dKey(date) + '|' + type});
+    o.ok = !o.miss.length;
+    return o;
+  });
+}
+// שורות עבודה: מתחברות למשמרת של אותו יום (כך השעות הנוספות נספרות לפי היום), או נספרות כמשמרת נפרדת
+function xWork(){
+  const role = roleNow(), prefix = role === 'lead' ? 'L_' : '', att = {}, solo = [];
+  for (const r of xRows()){
+    if (!r.ok || !r.why.work) continue;
+    const [hh, mm] = r.start.split(':').map(Number), st = hh * 60 + mm, mins = Math.round(r.hours * 60);
+    const day = new Date(r.date + 'T00:00:00');
+    let key, g;
+    if (role === 'ramash'){ // רמ"ש: הכל בתעריף אחיד, בלי שעות נוספות
+      const t = day.getDay() === 5 ? 'rFri' : 'rDay';
+      if (r.with === 'none'){ solo.push({type: t, h: r.hours, row: r}); continue; }
+      key = r.date + '|' + t; g = att[key] = att[key] || {type: t, base: t, date: day, pre: 0, post: 0, rows: []};
+      g.post += mins; g.rows.push(r); continue;
+    }
+    if (r.with === 'none'){
+      const base = hh >= 5 && hh < 13 ? 'morning' : hh >= 13 && hh < 21 ? 'noon' : 'night';
+      const d = new Date(day); let abs = st; if (base === 'night' && hh < 5){ d.setDate(d.getDate() - 1); abs += 1440; }
+      const type = shiftAt(base, d, r.hol);
+      // pre = כמה שעות לפני תחילת המשמרת הרגילה. משנה רק צהריים של שישי (שבת מ-16:00) ומוצ"ש (שבת עד 04:00)
+      const pre = Math.max(type === 'friNoon' ? -1 : -5, (SHIFT_START[base] - abs) / 60);
+      solo.push({type: prefix + type, h: r.hours, pre: (type === 'friNoon' || type === 'motzash') ? pre : 0, row: r});
+      continue;
+    }
+    const base = r.with, d = new Date(day);
+    let pre;
+    if (base === 'night' && st < 720){ d.setDate(d.getDate() - 1); pre = false; } // בבוקר, אחרי לילה שהתחיל אתמול
+    else pre = st + mins <= SHIFT_START[base];
+    const type = prefix + shiftAt(base, d, r.hol);
+    key = dKey(d) + '|' + type; g = att[key] = att[key] || {type, base, date: d, pre: 0, post: 0, rows: []};
+    g[pre ? 'pre' : 'post'] += mins; g.rows.push(r);
   }
-  return {items, errs};
+  return {att: Object.values(att), solo};
 }
-function extraState(){
-  const el = document.getElementById('extraText'); if (!el || !el.value.trim()) return {items: [], errs: [], groups: []};
-  const role = document.querySelector('input[name=role]:checked').value;
-  const r = parseExtras(el.value, document.getElementById('calMonth').value, role);
-  const prefix = role !== 'ramash' && fillKind() === 'lead' ? 'L_' : '';
-  const by = {};
-  for (const it of r.items){
-    const g = by[it.key] = by[it.key] || {type: prefix + it.type, base: it.type, date: it.date, pre: 0, post: 0, lines: []};
-    g[it.pre ? 'pre' : 'post'] += it.mins; g.lines.push(it);
+// הערה בכל שורה: איך השעות ייספרו, ומה חסר
+function renderX(){
+  const len = Number((document.querySelector('input[name=rLen]:checked') || {}).value) || 12, rr = roleRateNow();
+  const rows = xRows(), W = xWork(), need = {};
+  for (const r of rows){
+    const q = c => r.el.querySelector(c);
+    q('.xw').hidden = !(r.why && r.why.work);
+    const note = [];
+    if (r.ok && !r.why.work) note.push(`${fmt(r.rate)} ₪ × ${fmtH(r.hours)} = ${fmt(r2(r.rate * r.hours))} ₪, בלי שעות נוספות.`);
+    if (r.ok && r.why.work && rr && Math.abs(r.rate - rr) > 0.005) note.push(`השעות נבדקות לפי ${fmt(rr)} ₪ לשעה, התעריף של התפקיד שבחרת. תעריף אחר לשעות מסוימות עוד לא נבדק.`);
+    if (r.why && !r.why.work) note.push('סכום קבוע? הקלד את הסכום ב-₪ לשעה, ו-1 במספר השעות.');
+    q('.xNote').textContent = note.join(' '); q('.xNote').hidden = !note.length;
   }
-  return {...r, groups: Object.values(by)};
-}
-// כל משמרת שהתארכה נכנסת כמשמרת אחת באורך אחר (כמו "חלק מהמשמרות היו באורך אחר")
-function extraOvr(len){
-  return extraState().groups.map(g => ({type: g.type, n: 1, hours: typeHours(SHIFT_TYPES.find(x => x.id === g.type), {_len: len}) + (g.pre + g.post) / 60, pre: g.pre / 60}));
-}
-function renderExtras(){
-  const box = document.getElementById('extraMsg'); if (!box) return;
-  const st = extraState(), out = [], need = {};
-  const len = Number((document.querySelector('input[name=rLen]:checked') || {}).value) || 12;
-  for (const g of st.groups){
+  for (const g of W.att){
     need[g.type] = (need[g.type] || 0) + 1;
-    const add = g.pre + g.post, h = typeHours(SHIFT_TYPES.find(x => x.id === g.type), {_len: len}) + add / 60;
-    out.push(esc(`${DAY[g.date.getDay()]} ${g.date.getDate()}/${g.date.getMonth() + 1}: ${g.lines.map(it => `${fmtMin(it.st)}–${fmtMin(it.en)}`).join(', ')}, עוד ${add} דקות על משמרת ${SHIFT_NAME[g.base].replace(/^משמרת /, '')} (${fmtH(h)} שעות)`));
+    const T = SHIFT_TYPES.find(x => x.id === g.type), h = typeHours(T, {_len: len}) + (g.pre + g.post) / 60;
+    const nt = g.rows[g.rows.length - 1].el.querySelector('.xNote');
+    nt.hidden = false; nt.textContent = (nt.textContent ? nt.textContent + ' ' : '') + `נספר יחד עם ${SHIFT_NAME[T.base]} של ${g.date.getDate()}/${g.date.getMonth() + 1}: ${splitWhy(T.base, h, g.pre / 60)}.`;
   }
-  for (const [type, n] of Object.entries(need)) if ((counts[type] || 0) < n)
-    out.push(`<span class="bad">${esc(`לא נספרה משמרת ${SHIFT_NAME[SHIFT_TYPES.find(x => x.id === type).base].replace(/^משמרת /, '')} לתאריך הזה. הוסף אותה למונים או לרשימה, אחרת הזמן הנוסף לא ייספר.`)}</span>`);
-  for (const e of st.errs) out.push(`<span class="bad">${esc(e)}</span>`);
-  box.innerHTML = out.join('<br>'); box.hidden = !out.length;
+  for (const s of W.solo){
+    const T = SHIFT_TYPES.find(x => x.id === s.type), nt = s.row.el.querySelector('.xNote');
+    nt.hidden = false; nt.textContent = (nt.textContent ? nt.textContent + ' ' : '') + `נספר כמשמרת נפרדת: ${splitWhy(T.base, s.h, s.pre || 0)}.`;
+  }
+  return {rows, need};
 }
-document.getElementById('extraText').addEventListener('input', updateTotals);
+// מה חוסם את המעבר משלב "כסף נוסף". ריק = אפשר להמשיך
+function xProblem(){
+  const {rows, need} = renderX();
+  const bad = rows.find(r => !r.ok);
+  if (bad) return `בשורה ${bad.n} חסר: ${bad.miss.join(', ')}. השלם אותה או מחק אותה ב-✕.`;
+  for (const [type, n] of Object.entries(need)) if ((counts[type] || 0) < n){
+    const T = SHIFT_TYPES.find(x => x.id === type);
+    return `סימנת שעות יחד עם ${SHIFT_NAME[T.base]}, אבל בשלב המשמרות אין ${n === 1 ? 'משמרת כזו' : n + ' משמרות כאלה'}. הוסף אותה שם, או בחר "לא, רק את השעות האלה".`;
+  }
+  return '';
+}
+// שלב התלוש: לכל תשלום שאינו עבודה בוחרים את השורה שלו בתלוש (עם ניחוש לפי השם)
+function renderXLines(){
+  const money = xRows().filter(r => r.ok && !r.why.work), box = document.getElementById('xLines'), list = document.getElementById('xLineRows');
+  box.hidden = !money.length || !currentSlip; list.innerHTML = '';
+  if (box.hidden) return;
+  const L = currentSlip.lines;
+  for (const r of money){
+    if (r.line === 'auto'){
+      let hit = -1;
+      for (const re of (XLINE_RE[r.why.id] || [])){ hit = L.findIndex(l => re.test(l.name)); if (hit >= 0) break; }
+      r.el.dataset.line = r.line = hit >= 0 ? String(hit) : '';
+    }
+    const f = document.createElement('label'); f.className = 'field';
+    f.innerHTML = `<span>${esc(r.why.label)}: ${fmt(r2(r.rate * r.hours))} ₪</span><select>${lineOptions('לא מופיע בתלוש')}</select>`;
+    const sel = f.querySelector('select'); sel.value = r.line;
+    sel.addEventListener('change', () => { r.el.dataset.line = sel.value; });
+    list.appendChild(f);
+  }
+}
 document.getElementById('calMonth').addEventListener('change', updateTotals);
-// רשימת שורות התלוש לבחירה: לשכר הגלובלי ולכל תוספת
+// רשימת שורות התלוש לבחירה
 function lineOptions(empty){
   const L = currentSlip ? currentSlip.lines : [];
   return `<option value="">${esc(empty)}</option>` + L.map((l, i) => `<option value="${i}">${esc(l.name)}${l.amount != null ? ' · ' + fmt(l.amount) + ' ₪' : ''}</option>`).join('');
@@ -1684,21 +1716,93 @@ function lineOptions(empty){
 function fillLineSelects(){
   const g = document.getElementById('leadLine'), gv = g.value;
   g.innerHTML = currentSlip ? lineOptions('בחר שורה') : '<option value="">קודם העלה את התלוש</option>'; g.value = gv;
-  document.querySelectorAll('#vars .vLine').forEach(s => { const v = s.value; s.innerHTML = lineOptions(currentSlip ? 'לא מופיע בתלוש' : 'קודם העלה את התלוש'); s.value = v; });
+  renderXLines();
 }
-let varSeq = 0;
-document.getElementById('addVar').addEventListener('click', () => {
-  const k = ++varSeq, row = document.createElement('div'); row.className = 'var';
-  row.innerHTML = `<label class="field wide"><span>שם</span><input class="vName" id="vName${k}" placeholder="למשל שיחות טלפון"></label>
-    <label class="field"><span>סכום ליחידה (₪)</span><input class="vUnit" id="vUnit${k}" type="number" inputmode="decimal" min="0" step="0.01"></label>
-    <label class="field"><span>כמות</span><input class="vQty" id="vQty${k}" type="number" inputmode="decimal" min="0" step="1" value="1"></label>
-    <label class="field wide"><span>השורה בתלוש</span><select class="vLine" id="vLine${k}">${lineOptions(currentSlip ? 'לא מופיע בתלוש' : 'קודם העלה את התלוש')}</select></label>
-    <button type="button" class="del" aria-label="מחק את התוספת">✕</button>`;
-  row.querySelector('.del').addEventListener('click', () => row.remove());
-  document.getElementById('vars').appendChild(row);
-  row.querySelector('.vName').focus();
-});
 syncRole();
+/* ===================== שלבים: מסך אחד בכל פעם, ואי אפשר להמשיך בלי למלא (החלטה 53) =====================
+   התחל, מה לחשב (תלוש או משמרות), תפקיד, חודש ומשמרות (יומן או + ו-−), כסף נוסף, התלוש (רק בחישוב תלוש), ואז החישוב */
+let mode = 'slip', fillMethod = '', stepNow = 'start';
+const STEP_NAME = {mode: 'מה לחשב', role: 'התפקיד', shifts: 'המשמרות', extra: 'כסף נוסף', file: 'התלוש'};
+const stepsFor = () => mode === 'slip' ? ['start', 'mode', 'role', 'shifts', 'extra', 'file'] : ['start', 'mode', 'role', 'shifts', 'extra'];
+const wzCard = s => document.querySelector(`.wz[data-step="${s}"]`);
+function stepProblem(s){
+  if (s === 'role'){
+    if (!document.querySelector('input[name=role]:checked')) return 'בחר את התפקיד שלך.';
+    if (roleNow() === 'lead' && !(numVal('leadRate') > 0)) return 'הקלד את השכר שלך לשעה.';
+  }
+  if (s === 'shifts'){
+    if (!document.getElementById('calMonth').value) return 'בחר את החודש.';
+    if (!fillMethod) return 'בחר איך למלא את המשמרות: מהיומן או ידנית.';
+    if (!(summarize(counterShifts()).count > 0)) return 'לא סומנה אף משמרת. הוסף משמרות ב-+, או מלא מהיומן.';
+  }
+  if (s === 'extra') return xProblem();
+  return '';
+}
+function showWhy(s, t){ const w = wzCard(s).querySelector('.wz-why'); if (w){ w.textContent = t; w.hidden = !t; } }
+// כפתור ההמשך בשלב כסף נוסף אומר אם יש מה למלא
+function wzSync(){
+  const nx = wzCard('extra').querySelector('.wz-next');
+  if (nx) nx.textContent = document.querySelector('#xrows .xrow') ? 'המשך' : 'אין לי, המשך';
+}
+function goStep(s, focus = true){
+  const steps = stepsFor(), i = steps.indexOf(s), last = i === steps.length - 1, $ = id => document.getElementById(id);
+  stepNow = s;
+  document.querySelectorAll('.wz').forEach(c => { c.hidden = c.dataset.step !== s; });
+  const card = wzCard(s);
+  $('wzProg').hidden = s === 'start';
+  if (s !== 'start'){ const n = steps.length - 1; $('wzCount').textContent = `שלב ${i} מתוך ${n}: ${STEP_NAME[s]}`; $('wzFill').style.width = Math.round(i / n * 100) + '%'; }
+  // כפתור החישוב יושב בשלב האחרון: התלוש, או כסף נוסף בחישוב משמרות
+  const goBox = $('goBox'), go = $('go');
+  if (last){ card.insertBefore(goBox, card.querySelector('.wz-nav')); goBox.hidden = false; } else goBox.hidden = true;
+  card.querySelectorAll('.wz-next').forEach(b => { b.hidden = last; });
+  go.textContent = mode === 'slip' ? 'חישוב התלוש' : 'חישוב המשמרות';
+  go.disabled = mode === 'slip' && !currentSlip;
+  showWhy(s, ''); showError('');
+  // הסרטון רק במסך הפתיחה. תוצאה קודמת נמחקת כשחוזרים לשנות משהו
+  const res = $('result');
+  if (res.dataset.kind === 'video') res.hidden = s !== 'start';
+  else if (res.innerHTML) res.innerHTML = '';
+  if (s === 'extra'){ wzSync(); renderX(); }
+  if (s === 'file'){ renderXLines(); checkMonth(); }
+  if (focus){
+    const h = card.querySelector('h2'); if (h) h.focus({preventScroll: true});
+    const top = $('pageMain').getBoundingClientRect().top + window.scrollY;
+    if (window.scrollY > top) window.scrollTo({top, behavior: 'auto'});
+  }
+}
+function nextStep(){
+  const steps = stepsFor(), p = stepProblem(stepNow);
+  if (p){ showWhy(stepNow, p); return false; }
+  goStep(steps[steps.indexOf(stepNow) + 1]);
+  return true;
+}
+document.getElementById('wzStart').addEventListener('click', () => goStep('mode'));
+document.querySelectorAll('.wz-next').forEach(b => b.addEventListener('click', nextStep));
+document.querySelectorAll('.wz-back').forEach(b => b.addEventListener('click', () => { const st = stepsFor(); goStep(st[Math.max(0, st.indexOf(stepNow) - 1)]); }));
+document.querySelectorAll('.pick[data-mode]').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('.pick[data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  document.getElementById('monthNote').hidden = mode !== 'slip';
+  goStep('role');
+}));
+// תפקיד: לחיצה על מאבטח או רמ"ש עוברת לבד לשלב הבא. ראש צוות מקליד קודם את השכר שלו
+document.querySelectorAll('.role').forEach(l => l.addEventListener('click', e => {
+  if (e.target.tagName === 'INPUT') return;
+  setTimeout(() => { if (stepNow === 'role' && roleNow() !== 'lead' && document.querySelector('input[name=role]:checked')) nextStep(); }, 180);
+}));
+document.getElementById('leadRate').addEventListener('keydown', e => { if (e.key === 'Enter') nextStep(); });
+// איך ממלאים: יומן או ידני. בשתי הדרכים המונים מוצגים, כדי שאפשר יהיה לתקן
+function pickFill(m){
+  fillMethod = m;
+  const cal = document.getElementById('calBtn'), man = document.getElementById('manBtn');
+  cal.setAttribute('aria-pressed', String(m === 'cal')); man.setAttribute('aria-pressed', String(m === 'man'));
+  document.getElementById('manual').hidden = false;
+  document.getElementById('manHead').textContent = m === 'cal' ? 'המשמרות מהיומן נספרות כאן. אפשר לתקן ב-+ ו-−' : 'כמה משמרות מכל סוג';
+  if (m === 'man'){ calSel = []; document.getElementById('calList').hidden = true; document.getElementById('calMsg').hidden = true; }
+  showWhy('shifts', '');
+}
+document.getElementById('calBtn').addEventListener('click', () => pickFill('cal'));
+document.getElementById('manBtn').addEventListener('click', () => pickFill('man'));
 /* ===================== הפעלה ===================== */
 let pdfBuf = null;
 /* אנימציית בחירת הקובץ: כרטיס, אז כפתור רחב עם "קורא את התלוש…" ופס התקדמות, ובסוף "נקרא" או "לא נקרא" */
@@ -1745,7 +1849,7 @@ document.getElementById('pdf').addEventListener('change', async e => {
     checkMonth();
     await anim.finish(true);
   } catch (err){ showError(pdfErrorText(err)); await anim.finish(false); }
-  go.disabled = !currentSlip; go.textContent = 'בדוק את התלוש'; go.classList.remove('busy');
+  go.disabled = !currentSlip; go.textContent = 'חישוב התלוש'; go.classList.remove('busy');
 });
 function showError(t){ const e = document.getElementById('error'); e.textContent = t; e.hidden = !t; }
 let currentSlip = null;
@@ -1755,8 +1859,8 @@ function monthProblem(){
   const ym = document.getElementById('calMonth').value;
   if (!currentSlip) return '';
   if (!currentSlip.month || !currentSlip.month.ym) return 'לא מצאתי בתלוש את החודש שלו, ולכן אי אפשר לבדוק אותו.';
-  if (!ym) return `בחר בשלב 3 את חודש הדיווח: ${ymLabel(currentSlip.month.ym)}, החודש של התלוש.`;
-  if (ym !== currentSlip.month.ym) return `התלוש הוא של ${ymLabel(currentSlip.month.ym)}, והדיווח באתר הוא על ${ymLabel(ym)}. אפשר לבדוק רק כשהם אותו חודש: העלה את התלוש של ${ymLabel(ym)}, או שנה את חודש הדיווח ובדוק שהמשמרות הן של החודש הזה.`;
+  if (!ym) return `חזור לשלב המשמרות ובחר את החודש של התלוש: ${ymLabel(currentSlip.month.ym)}.`;
+  if (ym !== currentSlip.month.ym) return `התלוש הוא של ${ymLabel(currentSlip.month.ym)}, והדיווח באתר הוא על ${ymLabel(ym)}. אפשר לבדוק רק כשהם אותו חודש: העלה את התלוש של ${ymLabel(ym)}, או חזור לשלב המשמרות, שנה את החודש ובדוק שהמשמרות הן של החודש הזה.`;
   return '';
 }
 function checkMonth(){
@@ -1795,20 +1899,42 @@ async function recordStats(slip, res){
       body: JSON.stringify({p_fingerprint: fp, p_month: slip.month.ym + '-01', p_has_gap: gap > 0, p_gap: gap})});
   } catch (e) {} // תקלה בסטטיסטיקה לא פוגעת בבדיקה
 }
+/* חישוב משמרות (בלי תלוש): סיכום השעות לפי סוג, וכסף נוסף. התלוש הצפוי המלא (ברוטו, ניכויים ונטו) נבנה בנפרד ויתווסף בהמשך */
+function shiftsSummary(){
+  const sh = currentShifts(), S = summarize(sh), E = expectedHours(sh), PR = getProfile(), ym = document.getElementById('calMonth').value;
+  const rows = [['שעות רגילות', '100%', E.h100], ['שעות רמ"ש', 'תעריף אחיד', E.r], ['שעה נוספת ראשונה ושנייה במשמרת', '125%', E.h125], ['שעה נוספת שלישית והלאה', '150%', E.h150],
+    ['שעות בשבת ובחג', '150%', E.sh150], ['שעה נוספת ראשונה ושנייה בשבת', '175%', E.sh175], ['שעה נוספת שלישית והלאה בשבת', '200%', E.sh200]].filter(r => r[2]);
+  const money = PR.vars, mSum = r2(money.reduce((a, v) => a + v.unit * v.qty, 0));
+  const used = shiftGroups(sh).map(g => `${g.n} × ${g.t.kind === 'guard' ? '' : KIND_NAME[g.t.kind] + ', '}${splitWhy(g.t.base, g.h, g.pre)}`);
+  const el = document.getElementById('result');
+  el.dataset.kind = 'result'; el.hidden = false;
+  el.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:2px"><h2>המשמרות של ${esc(ym ? ymLabel(ym) : '')}</h2><p class="note">חושב כ${esc(KIND_NAME[PR.role])} · לפי ${esc((rulesFor(ym || '1900-01') || {label: ''}).label)}</p></div>
+    <div class="verdict ok"><span class="big">${S.count} משמרות, ${fmtH(S.hours)} שעות</span><span>החישוב המלא של התלוש הצפוי (ברוטו, ניכויים ונטו) בבנייה, ויתווסף בקרוב.</span></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><h3>השעות שלך לפי סוג</h3><div class="tbl-wrap"><table><thead><tr><th>סוג השעה</th><th class="n">שעות</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${esc(r[0])} <span class="note">(${esc(r[1])})</span></td><td class="n">${fmtH(r[2])}</td></tr>`).join('')}
+    </tbody></table></div><p class="note">איך זה חושב: ${used.map(esc).join(' · ')}. משמרת יום לפי 8 שעות רגילות (שבוע של 6 ימים).</p></div>
+    ${money.length ? `<div style="display:flex;flex-direction:column;gap:8px"><h3>כסף נוסף, בלי שעות נוספות</h3><div class="tbl-wrap"><table><thead><tr><th>סיבה</th><th class="n">חישוב</th><th class="n">סכום</th></tr></thead><tbody>
+      ${money.map(v => `<tr><td>${esc(v.name)}</td><td class="n">${fmt(v.unit)} × ${fmtH(v.qty)}</td><td class="n">${fmt(r2(v.unit * v.qty))} ₪</td></tr>`).join('')}
+      <tr><td><b>סך הכל</b></td><td></td><td class="n"><b>${fmt(mSum)} ₪</b></td></tr></tbody></table></div></div>` : ''}`;
+}
 document.getElementById('go').addEventListener('click', () => {
-  if (!currentSlip) return;
-  const problem = monthProblem();
-  if (problem){ // לא בודקים ולא רושמים סטטיסטיקה כשהחודשים לא תואמים
-    checkMonth(); showError(problem);
-    document.getElementById('result').innerHTML = '';
-    document.getElementById('calMonth').scrollIntoView({behavior: 'smooth', block: 'center'});
-    return;
-  }
-  showError('');
-  const profile = getProfile(), shifts = currentShifts();
-  showResult(currentSlip, shifts, false, profile);
-  recordStats(currentSlip, check(currentSlip, shifts, {profile}));
   const res = document.getElementById('result');
+  if (mode === 'shifts') shiftsSummary();
+  else {
+    if (!currentSlip) return;
+    const problem = monthProblem();
+    if (problem){ // לא בודקים ולא רושמים סטטיסטיקה כשהחודשים לא תואמים
+      checkMonth(); showError(problem);
+      res.innerHTML = '';
+      return;
+    }
+    showError('');
+    const profile = getProfile(), shifts = currentShifts();
+    res.dataset.kind = 'result'; res.hidden = false;
+    showResult(currentSlip, shifts, false, profile);
+    recordStats(currentSlip, check(currentSlip, shifts, {profile}));
+  }
   res.classList.remove('enter'); void res.offsetWidth; res.classList.add('enter'); // הכרטיסים עולים אחד אחרי השני
   res.scrollIntoView({behavior: 'smooth', block: 'start'});
 });
@@ -1817,6 +1943,7 @@ window.__runCheck = runCheck;
 /* בפתיחה, במקום תוצאה לדוגמה: סרטון קצר שמראה איך בודקים (בלי קול). בדיקה אמיתית מחליפה אותו */
 (function howVideo(){
   const el = document.getElementById('result');
+  el.dataset.kind = 'video';
   el.innerHTML = '<span class="tag">ככה זה עובד</span><div class="howvid-box"><video class="howvid" src="media/tlushi-howto.mp4" poster="media/tlushi-howto.jpg" width="720" height="1280" muted loop playsinline preload="metadata" aria-label="סרטון קצר: ככה בודקים תלוש בתלושי"></video></div>';
   const v = el.querySelector('video');
   v.muted = true;
@@ -1843,7 +1970,7 @@ const FAQ = (() => {
     {id: 'privacy', q: 'התלוש שלי נשמר איפשהו?', k: ['נשמר', 'שומרים', 'פרטיות', 'מידע', 'רואים', 'בטוח', 'מאגר', 'נשלח'],
      a: 'לא. התלוש והיומן נקראים רק במכשיר שלך ולא נשלחים לשום מקום. לסטטיסטיקה אנונימית נשמרים רק חודש התלוש, האם נמצא פער והסכום, וטביעת אצבע מוצפנת של התלוש, כדי שבדיקה חוזרת לא תיספר פעמיים. מה שאתה כותב כאן בעיגול כן נשמר, בלי מספרים ומיילים. הפירוט המלא נמצא במדיניות הפרטיות.', link: ['privacy.html', 'מדיניות הפרטיות']},
     {id: 'month', q: 'למה הבדיקה חסומה?', k: ['חסום', 'חסומה', 'לא נותן', 'חודש הדיווח', 'חודש התלוש', 'חודש לא', 'חודש אחר', 'לא מאפשר', 'לא עובד הכפתור', 'לא נלחץ'],
-     a: 'בודקים רק כשחודש התלוש זהה לחודש הדיווח שבחרת בשלב 3. בחר את החודש שמופיע בתלוש, והכפתור ייפתח. גם תאריכים ברשימה החופשית חייבים להיות באותו חודש.'},
+     a: 'בודקים רק כשחודש התלוש זהה לחודש שבחרת בשלב המשמרות. חזור לשם ובחר את החודש שמופיע בתלוש. גם התאריכים בכסף נוסף חייבים להיות באותו חודש. אם כפתור ההמשך לא עובר, ההודעה האדומה מעליו אומרת מה חסר.'},
     {id: 'pdf', q: 'התלוש לא נקרא. מה עושים?', k: ['לא נקרא', 'קובץ', 'pdf', 'סרוק', 'תמונה', 'שגיאה', 'לא עולה', 'להעלות'],
      a: 'האתר קורא תלוש PDF מקורי של רשף ביטחון, כמו שהוא מגיע מהמערכת. צילום או סריקה של תלוש לא נקראים. אם יש לך PDF מקורי והוא עדיין לא נקרא, דווח על תקלה כאן למטה.'},
     {id: 'overtime', q: 'איך מחושבות שעות נוספות ושבת?', k: ['נוספות', '125', '150', '175', '200', 'שבת', 'חג', 'לילה', 'מוצ"ש', 'שישי', 'צהריים', 'ערב שישי', 'ערב חג', 'מוצאי חג', '15:00', '16:00', 'כניסת שבת'],
@@ -1856,9 +1983,9 @@ const FAQ = (() => {
      a: 'בענף השמירה מותרות עד 4 שעות נוספות ביום (5 ביום שלפני המנוחה השבועית), ועד 37 שעות נוספות בשבוע. בדרך כלל זה עד 12 שעות ביום. בין משמרות מגיעה מנוחה של 8 שעות לפחות. גם כשמותר לעבוד יותר, כל שעה נוספת משולמת בתוספת.',
      src: 'היתר העבודה בשעות נוספות בענף השמירה, חוק שעות עבודה ומנוחה, כל זכות'},
     {id: 'ramash', q: 'אני רמ"ש. מה ההבדל?', k: ['רמש', 'רמ"ש', 'רמ״ש', '12 שעות', '8 שעות', 'שישי', 'ראש משמרת'],
-     a: 'רמ"ש מקבל ' + fmt(R.roleRates.ramash) + ' ₪ לשעה, שכר כולל שסוכם מראש. בוחרים אם המשמרות הן של 12 שעות (06:00-18:00) או של 8, ויש סוג נפרד למשמרת שישי (06:00-14:00). אם עבדת גם כמאבטח, פתח "ספירה ידנית של משמרות" ואז "עבדת גם כמאבטח?".'},
+     a: 'רמ"ש מקבל ' + fmt(R.roleRates.ramash) + ' ₪ לשעה, שכר כולל שסוכם מראש. בוחרים אם המשמרות הן של 12 שעות (06:00-18:00) או של 8, ויש סוג נפרד למשמרת שישי (06:00-14:00). אם עבדת גם כמאבטח, בשלב המשמרות בחר "מילוי ידני" ופתח "עבדת גם כמאבטח?".'},
     {id: 'lead', q: 'אני ראש צוות. איך זה עובד?', k: ['ראש צוות', 'גלובלי', 'שעתי', 'השכר שלי'],
-     a: 'ראש צוות מקליד את השכר שלו, שעתי או גלובלי, והבודק מחשב לפיו. מה שמוקלד לא נשמר ולא נשלח לשום מקום. אפשר לסמן גם משמרות של מאבטח או של רמ"ש, ולהוסיף משתנים כמו שיחות טלפון או מוניות.'},
+     a: 'ראש צוות מקליד את השכר שלו לשעה, והבודק מחשב לפיו. מה שמוקלד לא נשמר ולא נשלח לשום מקום. אפשר לסמן גם משמרות של מאבטח או של רמ"ש, ולהוסיף בשלב "כסף נוסף" תשלומים כמו שיחות טלפון או מוניות.'},
     {id: 'havraa', q: 'כמה הבראה מגיעה לי?', k: ['הבראה'],
      a: 'לפי הבודק מגיעים ' + fmt(R.havraaPerHour) + ' ₪ על כל שעת עבודה רגילה, עד ' + R.havraaCapHours + ' שעות בחודש. זה 7 ימי הבראה בשנה, שמגיעים בשלוש השנים הראשונות. מהשנה הרביעית מגיעים 9 ימים (כ-' + fmt(R.havraaPerHour * 9 / 7) + ' ₪ לשעה), ומהשנה ה-11 מגיעים 10 ימים. הבודק בודק לפי 7 ימים, אז עם ותק ארוך כדאי לבדוק בנפרד. בשכר חודשי מותר לשלם את ההבראה פעם בשנה, ביוני עד ספטמבר.',
      src: 'צו ההרחבה בענף השמירה 2014, סעיף 11, כל זכות'},
