@@ -415,6 +415,11 @@ body:has(#sbOpen){padding-bottom:0}
 .wz-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .wz-nav .wz-next{margin-inline-start:auto}
 .wz-go1{align-self:flex-start}
+#trBox .field{flex:none}
+#trBox #trAge{max-width:140px}
+#trBox #trCalc{align-self:flex-start}
+.tr-rail{display:flex;align-items:center;gap:8px;font-size:14px}
+.tr-rail input{width:18px;height:18px}
 .picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pick{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;text-align:start;padding:18px 20px;border:1px solid var(--line);border-radius:22px;background:#fff;color:var(--ink);min-height:92px;font-weight:600;transition:border-color var(--t-fast),background-color var(--t-fast),box-shadow var(--t-fast)}
 .pick b{font:600 1.12rem/1.2 var(--display)}
@@ -565,6 +570,26 @@ body:has(#sbOpen){padding-bottom:0}
         <div class="wz-nav"><button type="button" class="linkish wz-back">חזור</button><button type="button" class="primary wz-next">המשך</button></div>
       </section>
 
+      <section class="card wz" data-step="travel" aria-labelledby="sTravel" hidden>
+        <h2 id="sTravel" tabindex="-1">נסיעות</h2>
+        <p class="note">הרבה מעסיקים משלמים נסיעות לפי מחיר חופשי חודשי ממקום המגורים. ממלאים כתובות וגיל, ורואים כמה אמור להופיע בתלוש.</p>
+        <div class="picks">
+          <button type="button" class="pick" data-travel="self" aria-pressed="false"><b>אני מגיע בעצמי</b><span class="note">בתחבורה ציבורית או ברכב</span></button>
+          <button type="button" class="pick" data-travel="none" aria-pressed="false"><b>אין לי נסיעות</b><span class="note">המעסיק מסיע אותי, או שהנסיעות לא רלוונטיות</span></button>
+        </div>
+        <div id="trBox" class="vars" hidden>
+          <label class="field wide"><span>כתובת המגורים</span><input id="trHome" type="text" autocomplete="street-address" placeholder="רחוב, מספר ועיר"></label>
+          <label class="field wide"><span>כתובת העבודה</span><input id="trWork" type="text" autocomplete="off" placeholder="רחוב, מספר ועיר"></label>
+          <label class="field"><span>גיל</span><input id="trAge" type="number" inputmode="numeric" min="16" max="80" step="1"></label>
+          <label class="tr-rail"><input type="checkbox" id="trRail"> הדרך לעבודה עוברת ברכבת ישראל</label>
+          <button type="button" class="primary" id="trCalc">חשב נסיעות</button>
+          <p class="note">הכתובות נשלחות רק לשירות המפות של OpenStreetMap, כדי למצוא את המרחק. הן לא נשמרות אצלנו ולא נשלחות לשום מקום אחר.</p>
+          <div id="trOut" aria-live="polite"></div>
+        </div>
+        <p class="err wz-why" role="alert" hidden></p>
+        <div class="wz-nav"><button type="button" class="linkish wz-back">חזור</button><button type="button" class="primary wz-next">המשך</button></div>
+      </section>
+
       <section class="card wz c-file" data-step="file" aria-labelledby="s1" hidden>
         <h2 id="s1" tabindex="-1">התלוש</h2>
         <label class="drop" for="pdf">
@@ -599,6 +624,7 @@ body:has(#sbOpen){padding-bottom:0}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="travel.js"></script>
 <script>
 /* ===================== כללים (עם תאריך תחילת תוקף ומקור) ===================== */
 const RULESETS = [{
@@ -1049,7 +1075,18 @@ function check(slip, shifts, opts = {}){
   else add('ok', 'הבראה', `שולמו ${fmt(paidHv)} ₪, כמו שמגיע על ${fmtH(hAll)} שעות.`);
 
   // 5. ימי עבודה ונסיעות
-  if (travel){
+  // לפי כתובת וגיל (שלב הנסיעות, travel.js): מגיע הזול מבין ימים × הלוך-חזור (עד 22.60 ליום) לבין חופשי חודשי.
+  // ימים: המשמרות, ואם בתלוש יש פחות ימי עבודה, לפי התלוש (שתי משמרות באותו יום הן יום נסיעה אחד). כך פער קיים בכל קריאה
+  const TP = PR.travel && PR.travel.km != null && typeof TlushiTravel !== 'undefined' ? PR.travel : null;
+  if (TP && hasShifts){
+    const dSlip = days && days.qty > 0 ? days.qty : null;
+    const tDays = Math.max(0, Math.min(S.count, dSlip || S.count));
+    const TE = TlushiTravel.estimate({km: TP.km, age: TP.age, rail: TP.rail, days: tDays});
+    const paidT = travel ? travel.amount : 0, c = TlushiTravel.compare(paidT, TE);
+    const how = `${fmt(TE.km)} ק"מ מהבית לעבודה. ${fmtH(TE.workDays)} ימים × ${fmt(Math.min(TE.roundTrip, TE.dayCap))} ₪ הלוך-חזור = ${fmt(TE.byDays)} ₪, או חופשי חודשי ${fmt(TE.monthly)} ₪ (${TE.profileName}). מגיע הזול מביניהם: ${fmt(TE.expected)} ₪.`;
+    if (c.status === 'gap') add('gap', 'נסיעות', `שולמו ${fmt(paidT)} ₪ נסיעות. ${how}`, c.gap);
+    else add('ok', 'נסיעות', `שולמו ${fmt(paidT)} ₪. ${how}`);
+  } else if (travel){
     const dCount = days ? days.qty : null;
     const nShiftDays = S.count;
     const perDay = dCount ? r2(travel.amount / dCount) : null;
@@ -1496,6 +1533,8 @@ buildCounters();
 
 /* ===================== דרגה, שכר אישי ותוספות (שלבים 2 ו-4). רק בזיכרון של הדף ===================== */
 const numVal = id => { const v = parseFloat(document.getElementById(id).value); return v > 0 ? v : 0; };
+// שלב הנסיעות: 'self' (מגיע בעצמו, עם חישוב לפי כתובת וגיל) או 'none'. החישוב רק בזיכרון של הדף
+var travelMode = '', travelEst = null, travelKey = '';
 function getProfile(){
   const role = roleNow();
   return {
@@ -1505,6 +1544,7 @@ function getProfile(){
     leadGuardRate: numVal('leadGuardRate'), leadRamashRate: numVal('leadRamashRate'),
     leadLine: document.getElementById('leadLine').value,
     vars: xRows().filter(r => r.ok && !r.why.work).map(r => ({name: r.why.label, unit: r.rate, qty: r.hours, line: r.line === 'auto' ? '' : r.line})),
+    travel: travelMode === 'self' && travelEst ? travelEst : null,
   };
 }
 // הדרגה קובעת אילו מונים למעלה: רמ"ש רואה קודם את משמרות הרמ"ש, ומשמרות כמאבטח מתחת ל"עבדת גם כמאבטח?"
@@ -1722,8 +1762,8 @@ syncRole();
 /* ===================== שלבים: מסך אחד בכל פעם, ואי אפשר להמשיך בלי למלא (החלטה 53) =====================
    התחל, מה לחשב (תלוש או משמרות), תפקיד, חודש ומשמרות (יומן או + ו-−), כסף נוסף, התלוש (רק בחישוב תלוש), ואז החישוב */
 let mode = 'slip', fillMethod = '', stepNow = 'start';
-const STEP_NAME = {mode: 'מה לחשב', role: 'התפקיד', shifts: 'המשמרות', extra: 'כסף נוסף', file: 'התלוש'};
-const stepsFor = () => mode === 'slip' ? ['start', 'mode', 'role', 'shifts', 'extra', 'file'] : ['start', 'mode', 'role', 'shifts', 'extra'];
+const STEP_NAME = {mode: 'מה לחשב', role: 'התפקיד', shifts: 'המשמרות', extra: 'כסף נוסף', travel: 'נסיעות', file: 'התלוש'};
+const stepsFor = () => mode === 'slip' ? ['start', 'mode', 'role', 'shifts', 'extra', 'travel', 'file'] : ['start', 'mode', 'role', 'shifts', 'extra', 'travel'];
 const wzCard = s => document.querySelector(`.wz[data-step="${s}"]`);
 function stepProblem(s){
   if (s === 'role'){
@@ -1736,8 +1776,46 @@ function stepProblem(s){
     if (!(summarize(counterShifts()).count > 0)) return 'לא סומנה אף משמרת. הוסף משמרות ב-+, או מלא מהיומן.';
   }
   if (s === 'extra') return xProblem();
+  if (s === 'travel'){
+    if (!travelMode) return 'בחר אם אתה מגיע בעצמי, או שאין לך נסיעות.';
+    if (travelMode === 'self' && (!travelEst || travelKey !== trKey())) return 'מלא כתובת מגורים, כתובת עבודה וגיל, ולחץ "חשב נסיעות".';
+  }
   return '';
 }
+/* ===================== שלב הנסיעות: כתובת וגיל, ומה צפוי בתלוש (travel.js) ===================== */
+const trVal = id => document.getElementById(id).value.trim();
+// החישוב תקף רק לכתובות, לגיל ולמספר המשמרות שהיו כשלחצו "חשב"
+const trKey = () => [trVal('trHome'), trVal('trWork'), trVal('trAge'), document.getElementById('trRail').checked, summarize(currentShifts()).count].join('|');
+function travelHtml(r){
+  const basis = r.basis === 'monthly' ? 'החופשי החודשי זול יותר, ולכן זה הסכום.' : 'לפי ימים זה זול יותר מחופשי חודשי.';
+  return `<div class="verdict ok"><span class="big">${fmt(r.expected)} ₪ נסיעות בחודש</span>` +
+    `<span>${fmt(r.km)} ק"מ בקו אווירי (אזור ${esc(r.zone)}). נסיעה ${fmt(r.single)} ₪, הלוך-חזור ${fmt(r.roundTrip)} ₪` +
+    `${r.roundTrip > r.dayCap ? ` (עד ${fmt(r.dayCap)} ₪ ליום)` : ''}. ${fmtH(r.workDays)} משמרות: ${fmt(r.byDays)} ₪. ` +
+    `חופשי חודשי${r.rail ? ' משולב רכבת' : ''}, ${esc(r.profileName)}: ${fmt(r.monthly)} ₪. ${basis}</span></div>`;
+}
+async function calcTravel(){
+  const out = document.getElementById('trOut'), age = parseInt(trVal('trAge'), 10);
+  travelEst = null;
+  if (trVal('trHome').length < 3 || trVal('trWork').length < 3){ showWhy('travel', 'הקלד כתובת מגורים וכתובת עבודה: רחוב, מספר ועיר.'); out.innerHTML = ''; return; }
+  if (!(age >= 16 && age <= 80)){ showWhy('travel', 'הקלד את הגיל שלך (קובע אם מגיעה הנחת צעירים, 18–26).'); out.innerHTML = ''; return; }
+  showWhy('travel', ''); out.textContent = 'מחפש את הכתובות במפה...';
+  const key = trKey(), rail = document.getElementById('trRail').checked, days = summarize(currentShifts()).count;
+  try {
+    const r = await TlushiTravel.fromAddresses(trVal('trHome'), trVal('trWork'), {age, days, rail}, window.__travelFetch);
+    if (r.error){ out.innerHTML = ''; showWhy('travel', r.message); return; }
+    travelEst = Object.assign(r, {age}); travelKey = key;
+    out.innerHTML = travelHtml(r);
+  } catch (e){ out.innerHTML = ''; showWhy('travel', 'שירות המפות לא זמין כרגע. נסה שוב בעוד רגע, או בחר "אין לי נסיעות".'); }
+}
+document.getElementById('trCalc').addEventListener('click', calcTravel);
+['trHome', 'trWork', 'trAge'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') calcTravel(); }));
+document.querySelectorAll('.pick[data-travel]').forEach(b => b.addEventListener('click', () => {
+  travelMode = b.dataset.travel;
+  document.querySelectorAll('.pick[data-travel]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  document.getElementById('trBox').hidden = travelMode !== 'self';
+  showWhy('travel', '');
+  if (travelMode === 'self') document.getElementById('trHome').focus();
+}));
 function showWhy(s, t){ const w = wzCard(s).querySelector('.wz-why'); if (w){ w.textContent = t; w.hidden = !t; } }
 // כפתור ההמשך בשלב כסף נוסף אומר אם יש מה למלא
 function wzSync(){
@@ -1916,7 +1994,8 @@ function shiftsSummary(){
     </tbody></table></div><p class="note">איך זה חושב: ${used.map(esc).join(' · ')}. משמרת יום לפי 8 שעות רגילות (שבוע של 6 ימים).</p></div>
     ${money.length ? `<div style="display:flex;flex-direction:column;gap:8px"><h3>כסף נוסף, בלי שעות נוספות</h3><div class="tbl-wrap"><table><thead><tr><th>סיבה</th><th class="n">חישוב</th><th class="n">סכום</th></tr></thead><tbody>
       ${money.map(v => `<tr><td>${esc(v.name)}</td><td class="n">${fmt(v.unit)} × ${fmtH(v.qty)}</td><td class="n">${fmt(r2(v.unit * v.qty))} ₪</td></tr>`).join('')}
-      <tr><td><b>סך הכל</b></td><td></td><td class="n"><b>${fmt(mSum)} ₪</b></td></tr></tbody></table></div></div>` : ''}`;
+      <tr><td><b>סך הכל</b></td><td></td><td class="n"><b>${fmt(mSum)} ₪</b></td></tr></tbody></table></div></div>` : ''}
+    ${PR.travel ? `<div style="display:flex;flex-direction:column;gap:8px"><h3>נסיעות</h3>${travelHtml(PR.travel)}</div>` : ''}`;
 }
 document.getElementById('go').addEventListener('click', () => {
   const res = document.getElementById('result');

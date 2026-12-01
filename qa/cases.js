@@ -35,6 +35,22 @@
     {name: 'מאבטח, בלי משמרות', slip: slip([line('שכר יסוד', 80, 47), hv(80)]), shifts: {}, profile: guard,
       expect: [['שעות עבודה', 'skip']]},
 
+    // ---------- נסיעות לפי כתובת וגיל (travel.js, bus.gov.il 1.12.2026): הזול מבין ימים × 16 (עד 15 ק"מ) לבין חופשי חודשי 315, צעיר 210 ----------
+    {name: 'נסיעות: צעיר, 10 בקרים, שולמו 160', slip: slip([line('שכר יסוד', 80, 47), hv(80), line('נסיעות', 10, 16)]), shifts: {morning: 10},
+      profile: {role: 'guard', vars: [], travel: {km: 3.1, age: 22, rail: false}}, expect: [['נסיעות', 'ok']]},
+    {name: 'נסיעות: צעיר, 20 בקרים, שולמו 92.66 במקום 210', slip: slip([line('שכר יסוד', 160, 47), hv(160), line('נסיעות', 1, 92.66)]), shifts: {morning: 20},
+      profile: {role: 'guard', vars: [], travel: {km: 3.1, age: 22, rail: false}}, expect: [['נסיעות', 'gap', 117.34]]},
+    {name: 'נסיעות: בן 35, 20 בקרים, שולמו 210 במקום 315', slip: slip([line('שכר יסוד', 160, 47), hv(160), line('נסיעות', 1, 210)]), shifts: {morning: 20},
+      profile: {role: 'guard', vars: [], travel: {km: 3.1, age: 35, rail: false}}, expect: [['נסיעות', 'gap', 105]]},
+    {name: 'נסיעות: אין שורת נסיעות בתלוש', slip: slip([line('שכר יסוד', 80, 47), hv(80)]), shifts: {morning: 10},
+      profile: {role: 'guard', vars: [], travel: {km: 3.1, age: 22, rail: false}}, expect: [['נסיעות', 'gap', 160]]},
+    {name: 'נסיעות: בתלוש 8 ימי עבודה מתוך 10 משמרות (שתיים באותו יום)', slip: slip([line('שכר יסוד', 80, 47), hv(80), line('ימי עבודה', 8, 0, 0), line('נסיעות', 8, 16)]), shifts: {morning: 10},
+      profile: {role: 'guard', vars: [], travel: {km: 3.1, age: 22, rail: false}}, expect: [['נסיעות', 'ok']]},
+    {name: 'נסיעות: 25 ק"מ, הלוך-חזור 29 נחתך ל-22.60 ליום', slip: slip([line('שכר יסוד', 80, 47), hv(80), line('נסיעות', 10, 22.6)]), shifts: {morning: 10},
+      profile: {role: 'guard', vars: [], travel: {km: 25, age: 40, rail: false}}, expect: [['נסיעות', 'ok']]},
+    {name: 'נסיעות: בלי כתובת, הבדיקה הישנה', slip: slip([line('שכר יסוד', 80, 47), hv(80), line('נסיעות', 10, 16)]), shifts: {morning: 10}, profile: guard,
+      expect: [['נסיעות', 'ok']]},
+
     // ---------- רמ"ש ----------
     {name: 'רמ"ש 12 שעות תקין', slip: slip([line('שכר יסוד', 120, 52), hv(120)]), shifts: {rDay: 10, _len: 12}, profile: ramash,
       expect: [['שעות עבודה', 'ok'], ['תעריף לשעה', 'ok'], ['הבראה', 'ok']]},

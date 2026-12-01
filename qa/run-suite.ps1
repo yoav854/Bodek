@@ -30,6 +30,13 @@ $read = { param($p) [IO.File]::ReadAllText($p, [Text.Encoding]::UTF8) }
 try {
   if ($Target -eq 'live') { $page = (Invoke-WebRequest $LiveUrl -UseBasicParsing).Content }
   else { $page = & $read (Join-Path $Repo $PageFile) }
+  # הדף נבנה בתיקייה זמנית, ולכן travel.js (נסיעות לפי כתובת) מוטמע בתוכו: מקומי מהתיקייה, חי מהאתר
+  $tjTag = '<script src="travel.js"></script>'
+  if ($PageFile -eq 'check.html' -and $page.Contains($tjTag)) {
+    $tj = if ($Target -eq 'live') { (Invoke-WebRequest (($LiveUrl -replace '[^/]*$', '') + 'travel.js') -UseBasicParsing).Content } else { & $read (Join-Path $Repo 'travel.js') }
+    if ($tj -is [byte[]]) { $tj = [Text.Encoding]::UTF8.GetString($tj) }
+    $page = $page.Replace($tjTag, '<script>' + $tj + '</script>')
+  }
   if ($PageFile -eq 'check.html' -and $page -notmatch 'id="go"') { Write-Output '🔴 קריטי | הדף שנטען אינו הכלי (חסר #go) | לבדוק את כתובת הבדיקה או את הקובץ'; exit 2 }
   if ($PageFile -eq 'index.html' -and $page -notmatch 'id="h1"') { Write-Output '🔴 קריטי | הדף שנטען אינו דף הכניסה (חסר #h1) | לבדוק את כתובת הבדיקה או את הקובץ'; exit 2 }
   if ($PageFile -eq 'rights.html' -and $page -notmatch 'id="rgrid"') { Write-Output '🔴 קריטי | הדף שנטען אינו דף הזכויות (חסר #rgrid) | לבדוק את כתובת הבדיקה או את הקובץ'; exit 2 }

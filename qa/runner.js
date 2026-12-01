@@ -130,13 +130,21 @@
       document.querySelector('.wz[data-step="shifts"] .wz-next').click(); if (vis() !== 'shifts' || !/אף משמרת/.test(why('shifts'))) fails.push('בלי משמרות לא נחסם');
       setCount('morning', 10); document.querySelector('.wz[data-step="shifts"] .wz-next').click(); if (vis() !== 'extra') fails.push('אחרי משמרות: ' + vis());
       const nx = document.querySelector('.wz[data-step="extra"] .wz-next'); if (nx.textContent !== 'אין לי, המשך') fails.push('כפתור כסף נוסף: ' + nx.textContent);
-      nx.click(); if (vis() !== 'file') fails.push('אחרי כסף נוסף: ' + vis());
+      nx.click(); if (vis() !== 'travel') fails.push('אחרי כסף נוסף: ' + vis());
+      // נסיעות: בלי בחירה נחסם. "מגיע בעצמי" בלי חישוב נחסם. "אין לי נסיעות" ממשיך לתלוש
+      travelMode = ''; travelEst = null; document.querySelectorAll('.pick[data-travel]').forEach(x => x.setAttribute('aria-pressed', 'false'));
+      const tnx = document.querySelector('.wz[data-step="travel"] .wz-next');
+      tnx.click(); if (vis() !== 'travel' || !/מגיע בעצמי/.test(why('travel'))) fails.push('נסיעות בלי בחירה לא נחסם');
+      document.querySelector('.pick[data-travel="self"]').click(); if (document.getElementById('trBox').hidden) fails.push('מגיע בעצמי לא פתח את הכתובות');
+      tnx.click(); if (vis() !== 'travel' || !/חשב נסיעות/.test(why('travel'))) fails.push('נסיעות בלי חישוב לא נחסם');
+      document.querySelector('.pick[data-travel="none"]').click(); if (!document.getElementById('trBox').hidden) fails.push('אין נסיעות לא סגר את הכתובות');
+      tnx.click(); if (vis() !== 'file') fails.push('אחרי נסיעות: ' + vis());
       const goB = document.getElementById('go'), fileCard = document.querySelector('.wz[data-step="file"]');
       if (!fileCard.contains(goB) || goB.textContent !== 'חישוב התלוש') fails.push('כפתור החישוב לא בשלב התלוש');
-      document.querySelector('.wz[data-step="file"] .wz-back').click(); if (vis() !== 'extra') fails.push('חזור לא חזר');
-      // חישוב משמרות: בלי שלב תלוש, והכפתור בשלב כסף נוסף. בלי רישום סטטיסטיקה
-      goStep('mode'); document.querySelector('.pick[data-mode="shifts"]').click(); goStep('extra');
-      const exCard = document.querySelector('.wz[data-step="extra"]');
+      document.querySelector('.wz[data-step="file"] .wz-back').click(); if (vis() !== 'travel') fails.push('חזור לא חזר');
+      // חישוב משמרות: בלי שלב תלוש, והכפתור בשלב הנסיעות. בלי רישום סטטיסטיקה
+      goStep('mode'); document.querySelector('.pick[data-mode="shifts"]').click(); goStep('travel');
+      const exCard = document.querySelector('.wz[data-step="travel"]');
       if (!exCard.contains(goB) || goB.textContent !== 'חישוב המשמרות' || goB.disabled) fails.push('כפתור חישוב המשמרות');
       const np = posts.length; goB.click(); await new Promise(r => setTimeout(r, 200));
       const rt = document.getElementById('result').innerText;
@@ -144,6 +152,37 @@
       if (posts.slice(np).some(x => x.u.includes('record_check'))) fails.push('חישוב משמרות נרשם בסטטיסטיקה');
       goStep('mode'); document.querySelector('.pick[data-mode="slip"]').click(); setCount('morning', 0); goStep('start');
       fails.length ? bad('מסך', 'שלבים', 'קריטי', fails.join('; '), 'לבדוק את goStep() ו-stepProblem()') : ok('מסך', 'שלבים: מסך אחד בכל פעם, חסימה כשחסר, חזור, ושני מסלולים');
+    }
+
+    // 5ה. שלב הנסיעות: כתובות וגיל, עם שירות מפות מדומה (בלי רשת ובלי כתובות אמיתיות)
+    {
+      const fails = [], $ = id => document.getElementById(id);
+      const PTS = {'בית בדיקה 1': {lat: 32.0114, lon: 34.7748}, 'עבודה בדיקה 2': {lat: 32.0171, lon: 34.7454}};
+      const realFetch = window.__travelFetch, seen = [];
+      window.__travelFetch = async url => { const q = decodeURIComponent(url.split('&q=')[1]); seen.push(url); const p = PTS[q]; return {ok: true, status: 200, json: async () => (p ? [{lat: String(p.lat), lon: String(p.lon), display_name: q}] : [])}; };
+      setCount('morning', 10);
+      goStep('travel'); document.querySelector('.pick[data-travel="self"]').click();
+      $('trHome').value = 'בית בדיקה 1'; $('trWork').value = 'עבודה בדיקה 2'; $('trAge').value = '';
+      await calcTravel(); if (!/גיל/.test(stepProblem('travel') + (document.querySelector('.wz[data-step="travel"] .wz-why').textContent))) fails.push('בלי גיל לא נחסם');
+      $('trAge').value = '22'; await calcTravel();
+      if (!travelEst || travelEst.expected !== 160 || travelEst.zone !== 'צהוב') fails.push('צעיר, 10 משמרות: ' + JSON.stringify(travelEst && {e: travelEst.expected, z: travelEst.zone}));
+      if (stepProblem('travel')) fails.push('אחרי חישוב עדיין נחסם: ' + stepProblem('travel'));
+      if (!/160\.00 ₪ נסיעות בחודש/.test($('trOut').innerText)) fails.push('התוצאה לא מוצגת: ' + $('trOut').innerText.slice(0, 60));
+      if (!getProfile().travel || getProfile().travel.age !== 22) fails.push('הנסיעות לא נכנסו לפרופיל');
+      setCount('morning', 20); if (!/חשב נסיעות/.test(stepProblem('travel'))) fails.push('שינוי במשמרות לא דרש חישוב מחדש');
+      await calcTravel(); if (travelEst.expected !== 210 || travelEst.basis !== 'monthly') fails.push('צעיר, 20 משמרות: ' + travelEst.expected);
+      $('trAge').value = '35'; await calcTravel(); if (travelEst.expected !== 315) fails.push('גיל 35: ' + travelEst.expected);
+      $('trHome').value = 'כתובת שלא קיימת'; await calcTravel(); if (travelEst || !/מגורים/.test(document.querySelector('.wz[data-step="travel"] .wz-why').textContent)) fails.push('כתובת שלא נמצאה לא נחסמה');
+      if (seen.some(u => !u.startsWith('https://nominatim.openstreetmap.org/'))) fails.push('כתובת נשלחה למקום אחר');
+      // חישוב משמרות מציג את הנסיעות
+      $('trHome').value = 'בית בדיקה 1'; $('trAge').value = '22'; await calcTravel();
+      mode = 'shifts'; shiftsSummary(); if (!/נסיעות/.test($('result').innerText) || !/210\.00 ₪ נסיעות בחודש/.test($('result').innerText)) fails.push('סיכום המשמרות בלי נסיעות');
+      mode = 'slip'; $('result').innerHTML = '';
+      document.querySelector('.pick[data-travel="none"]').click(); if (getProfile().travel) fails.push('אין נסיעות אבל נשאר בפרופיל');
+      travelMode = ''; travelEst = null; $('trHome').value = $('trWork').value = $('trAge').value = ''; $('trOut').innerHTML = '';
+      document.querySelectorAll('.pick[data-travel]').forEach(x => x.setAttribute('aria-pressed', 'false'));
+      window.__travelFetch = realFetch; setCount('morning', 0); goStep('start');
+      fails.length ? bad('מסך', 'נסיעות', 'גבוה', fails.join('; '), 'לבדוק את calcTravel() ו-travel.js') : ok('מסך', 'נסיעות: כתובות וגיל, צעיר/מלא, חסימה, חישוב מחדש, סיכום משמרות');
     }
 
     // 5ב. חג = שבת ביומן: ערב חג בצהריים 1+7, הלילה שבו החג נכנס 8, ביום החג 8, מוצאי חג 5
