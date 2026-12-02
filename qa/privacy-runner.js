@@ -26,6 +26,8 @@
     const f = await frameOf(375, 800), ow = f.contentDocument.documentElement.scrollWidth; f.remove();
     ow <= 376 ? ok('מסך', 'אין גלישה אופקית ב-375 (הפרטיות)') : bad('מסך', 'גלישה אופקית בטלפון', 'גבוה', `רוחב התוכן ${ow} בחלון של 375`, 'overflow-wrap: anywhere על code');
 
+    const navOrder = [...document.querySelectorAll('.rail nav .rb')].map(b => b.dataset.label).join('|');
+    navOrder === ['בית', 'איך זה עובד', 'בדיקת תלוש', 'פרטיות', 'הזכויות שלך'].join('|') && !document.querySelector('.logo') ? ok('מסך', 'סרגל: אותו סדר בכל הדפים, בלי לוגו (פרטיות)') : bad('מסך', 'סדר הסרגל (פרטיות)', 'בינוני', 'הסדר: ' + navOrder, 'בית, איך זה עובד, בדיקת תלוש, פרטיות, הזכויות שלך');
     const errs = (window.__qaErr || []).filter(e => !/^resource failed/.test(e));
     errs.length ? bad('חישוב', 'שגיאות סקריפט', 'קריטי', errs.slice(0, 3).join(' | '), 'לתקן') : ok('חישוב', 'אין שגיאות סקריפט בדף הפרטיות');
   } catch (e) {

@@ -581,8 +581,10 @@
       const f375 = await frameOf(375, 800), ow = f375.contentDocument.documentElement.scrollWidth; f375.remove();
       ow <= 376 ? ok('מסך', 'אין גלישה אופקית ב-375 (הכלי)') : bad('מסך', 'גלישה אופקית בטלפון', 'גבוה', `רוחב התוכן ${ow} בחלון של 375`, 'למצוא את האלמנט שרחב מדי');
       const f14 = await frameOf(1440, 900); f14.contentWindow.scrollTo(0, 1e7); await sl(300);
-      const rr = f14.contentDocument.querySelector('.rail').getBoundingClientRect(), lg = f14.contentDocument.querySelector('.logo').getBoundingClientRect(); f14.remove();
-      (rr.top >= 0 && lg.top >= 0) ? ok('מסך', 'הסרגל והלוגו לא נחתכים בסוף העמוד') : bad('מסך', 'הסרגל בסוף העמוד', 'בינוני', `ראש הסרגל ${Math.round(rr.top)}, הלוגו ${Math.round(lg.top)}`, 'להוריד ריפוד תחתון מהגוף');
+      const rr = f14.contentDocument.querySelector('.rail').getBoundingClientRect(); f14.remove();
+      const navOrder = [...document.querySelectorAll('.rail nav .rb')].map(b => b.dataset.label).join('|');
+          navOrder === ['בית', 'איך זה עובד', 'בדיקת תלוש', 'פרטיות', 'הזכויות שלך'].join('|') && !document.querySelector('.logo') ? ok('מסך', 'סרגל: אותו סדר בכל הדפים, בלי לוגו (הכלי)') : bad('מסך', 'סדר הסרגל (הכלי)', 'בינוני', 'הסדר: ' + navOrder, 'בית, איך זה עובד, בדיקת תלוש, פרטיות, הזכויות שלך');
+      (rr.top >= 0) ? ok('מסך', 'הסרגל לא נחתך בסוף העמוד') : bad('מסך', 'הסרגל בסוף העמוד', 'בינוני', `ראש הסרגל ${Math.round(rr.top)}`, 'להוריד ריפוד תחתון מהגוף');
     }
 
     // 8. אבטחה: אין סודות בקוד הדף

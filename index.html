@@ -117,10 +117,10 @@ a { color: inherit; }
 .st span { color: var(--muted); font-size: 14px; line-height: 1.4; }
 
 /* checks card */
-.checks { grid-column: span 4; }
-.pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.pills span { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 99px; background: #eef7f3; font-size: 14px; font-weight: 500; }
-.pills span:nth-child(3n+2) { background: #e6f0f2; }
+.checks { grid-column: span 12; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 700px; }
+.pills span { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 150px; padding: 10px 14px; border-radius: 14px; background: #eef7f3; font-size: 15px; font-weight: 600; }
+
 .pills svg { width: 14px; height: 14px; fill: none; stroke: #0d7480; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* privacy and cta cards */
@@ -129,7 +129,7 @@ a { color: inherit; }
 .priv h2 em { font: 300 1.05em/1 var(--serif); font-style: normal; color: var(--glow); }
 .priv p { margin: 0; color: #bcd3cb; max-width: 56ch; }
 .priv a { color: #d6e6ea; font-weight: 500; }
-.cta { grid-column: span 4; background: linear-gradient(160deg, #d3eaee, #a9d6de); display: grid; align-content: center; gap: 12px; }
+.cta { grid-column: span 12; background: linear-gradient(160deg, #d3eaee, #a9d6de); display: grid; align-content: center; gap: 12px; }
 .cta h3 { font-size: 22px; color: var(--forest); }
 .cta .pill { background: var(--forest); color: #fff; justify-self: start; }
 
@@ -137,6 +137,8 @@ a { color: inherit; }
 .view-title { margin: 6px 4px 18px; font-size: clamp(28px, 3.4vw, 44px); font-weight: 600; letter-spacing: -0.01em; }
 .view-title em { font: 300 1.04em/1 var(--serif); font-style: normal; color: #0d7480; }
 .how3 .card { grid-column: span 4; display: grid; gap: 10px; align-content: start; }
+.how8 .card { grid-column: span 3; }
+.how3 p b { color: var(--ink); font-weight: 600; }
 .how3 .n { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--forest); color: var(--glow); font: 600 18px/1 var(--serif); }
 .how3 p { margin: 0; color: var(--muted); }
 .mini { margin-top: 8px; border-radius: 18px; background: linear-gradient(160deg, var(--mint), #eef5f7); padding: 14px; display: grid; gap: 8px; }
@@ -161,15 +163,16 @@ a { color: inherit; }
 .wipe-ic svg { width: 100%; height: 100%; fill: none; stroke: var(--mint-2); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (max-width: 1100px) {
-  .hero, .priv { grid-column: span 12; } .updates, .res, .steps, .checks, .cta { grid-column: span 6; }
-  .how3 .card, .points .card { grid-column: span 12; }
+  .hero, .priv { grid-column: span 12; } .updates, .res { grid-column: span 6; } .checks, .cta { grid-column: span 12; }
+  .how3 .card, .points .card { grid-column: span 12; } .how8 .card { grid-column: span 6; }
+  .bento:has(.updates[hidden]) .res { grid-column: span 12; }
 }
 @media (max-width: 700px) {
   .app { margin: 0; border-radius: 0; padding: 12px 12px 92px; grid-template-columns: 1fr; }
   .rail { position: fixed; z-index: 40; inset: auto 12px 12px 12px; top: auto; height: 64px; min-height: 0; flex-direction: row; padding: 8px 14px; border-radius: 32px; justify-content: space-between; }
   .rail nav { flex-direction: row; flex: 1; justify-content: space-around; gap: 4px; }
   .logo, .rail .foot, .rb::after { display: none; }
-  .updates, .res, .steps, .checks, .cta { grid-column: span 12; }
+  .updates, .res, .checks, .cta { grid-column: span 12; } .pills span { flex-basis: calc(50% - 5px); } .how8 .card { grid-column: span 12; }
   .hero { padding: 24px 22px; min-height: 0; }
   .card { padding: 20px; }
 }
@@ -236,12 +239,11 @@ a { color: inherit; }
 <a class="skip" href="#stage">דלג לתוכן</a>
 <div class="app" id="app">
   <div class="rail">
-    <a class="logo" href="index.html" tabindex="-1" aria-hidden="true"><img src="img/mascot-bust.webp" width="48" height="48" alt="" decoding="async"></a>
     <nav aria-label="ניווט ראשי">
       <button class="rb is-on" type="button" data-view="home" data-label="בית" aria-label="בית" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/></svg></button>
       <button class="rb" type="button" data-view="how" data-label="איך זה עובד" aria-label="איך זה עובד"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+      <a class="rb" href="check.html" data-label="בדיקת תלוש" aria-label="בדיקת תלוש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11v18l-2.2-1.5-2.2 1.5-2.1-1.5-2.2 1.5-2.3-1.5z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3"/></svg></a>
       <button class="rb" type="button" data-view="privacy" data-label="פרטיות" aria-label="פרטיות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 2.9 8.3 7 10 4.1-1.7 7-5.6 7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></button>
-      <a class="rb" href="check.html" data-label="בדיקת תלוש" aria-label="בדיקת תלוש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="m9.5 14 2 2 3.5-4"/></svg></a>
       <a class="rb" href="rights.html" data-label="הזכויות שלך" aria-label="הזכויות שלך"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7 2 14a3.2 3.2 0 0 0 6 0zM19 7l-3 7a3.2 3.2 0 0 0 6 0z"/></svg></a>
     </nav>
     <span class="foot">2026</span>
@@ -252,11 +254,10 @@ a { color: inherit; }
     <section class="view is-on" id="v-home" aria-label="בית" tabindex="-1">
       <div class="bento">
         <article class="card hero" style="--i:0">
-          <picture class="hero-mascot" aria-hidden="true"><source media="(max-width: 1100px)" srcset="img/mascot-bust.webp"><img src="img/mascot.webp" width="512" height="512" alt="" decoding="async"></picture>
           <div class="tags"><span class="chip dark">לעובדי שמירה ואבטחה</span><span class="chip dark">בחינם</span></div>
           <h1 id="h1"><span class="w" style="--k:0">תלושי</span></h1>
           <p>המידע נשמר אצלך בלבד. התלוש נקרא בטלפון, מושווה למשמרות שעבדת, ורואים כמה חסר, אם חסר.</p>
-          <div class="row"><a class="pill" href="check.html">בדוק את התלוש<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5"/></svg></a><button class="ghost" type="button" data-view="how">ראה איך זה עובד</button></div>
+          <div class="row"><a class="pill" href="check.html">בדוק את התלוש<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5"/></svg></a><button class="ghost" type="button" data-view="how">ראה את השלבים</button></div>
         </article>
 
         <article class="card updates" id="notice" style="--i:1" hidden aria-live="polite">
@@ -276,22 +277,18 @@ a { color: inherit; }
           <div class="legend"><span style="--c:#0d7480">תקין</span><span style="--c:#b3263f">חסר</span></div>
         </article>
 
-        <article class="card steps" style="--i:3">
-          <div class="lbl"><span>בשלושה צעדים</span></div>
-          <div class="st"><b>1</b><div><strong>מעלים את התלוש</strong><span>קובץ ה-PDF, כמו שהוא מגיע ממערכת השכר.</span></div></div>
-          <div class="st"><b>2</b><div><strong>מוסיפים את המשמרות</strong><span>מיומן גוגל, או שכותבים בעצמך.</span></div></div>
-          <div class="st"><b>3</b><div><strong>רואים מה חסר</strong><span>הפער וההודעה למעסיק, מוכנים להעתקה.</span></div></div>
+
+        <article class="card priv" style="--i:6">
+          <h2>הפרטיות <em>שלך</em></h2>
+          <p>התלוש נקרא על המכשיר שלך ולא עולה לשום שרת. תעודת זהות ומספר חשבון בנק לא נשמרים בשום מקום.</p>
+          <p><a href="privacy.html">קרא את מדיניות הפרטיות</a></p>
         </article>
 
         <article class="card checks" style="--i:4">
           <div class="lbl"><span>מה נבדק</span></div>
           <div class="pills">
-            <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5"/></svg>שעות עבודה</span>
-            <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5"/></svg>שעות נוספות</span>
-            <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5"/></svg>שבת וחג</span>
-            <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5"/></svg>הבראה</span>
-            <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5"/></svg>נסיעות</span>
-            <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5"/></svg>פנסיה</span>
+            <span>שעות עבודה</span><span>שעות נוספות</span><span>שבת וחג</span><span>הבראה</span>
+            <span>נסיעות</span><span>פנסיה</span><span>מס הכנסה</span>
           </div>
         </article>
 
@@ -306,13 +303,6 @@ a { color: inherit; }
             <button class="pill" type="submit">חפש</button>
           </form>
         </article>
-
-        <article class="card priv" style="--i:6">
-          <h2>הפרטיות <em>שלך</em></h2>
-          <p>התלוש נקרא על המכשיר שלך ולא עולה לשום שרת. תעודת זהות ומספר חשבון בנק לא נשמרים בשום מקום.</p>
-          <p><a href="privacy.html">קרא את מדיניות הפרטיות</a></p>
-        </article>
-
         <article class="card cta" style="--i:7">
           <h3>מוכן לבדוק?</h3>
           <a class="pill" href="check.html">בדוק את התלוש<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5"/></svg></a>
@@ -322,14 +312,16 @@ a { color: inherit; }
 
     <!-- HOW -->
     <section class="view" id="v-how" aria-label="איך זה עובד" tabindex="-1">
-      <h2 class="view-title" style="--i:0">בדיקה בשלושה <em>צעדים</em></h2>
-      <div class="bento how3">
-        <article class="card" style="--i:1"><span class="n">1</span><h3>מעלים את התלוש</h3><p>קובץ ה-PDF של התלוש, כמו שהוא מגיע ממערכת השכר. הוא נקרא על המכשיר שלך.</p>
-          <div class="mini" aria-hidden="true"><div class="row"><b>תלוש.pdf</b><span class="chip">נקרא</span></div><div class="row"><span>נקרא על המכשיר שלך</span><span>✓</span></div></div></article>
-        <article class="card" style="--i:2"><span class="n">2</span><h3>מוסיפים את המשמרות</h3><p>מהיומן של גוגל, או שכותבים אותן בעצמך. אפשר להוסיף גם שעות נוספות שעבדת.</p>
-          <div class="mini" aria-hidden="true"><div class="row"><b>משמרות</b><span class="chip">יומן גוגל</span></div><div class="row"><span>12 בוקר, 4 צהריים, 3 לילה</span><span>✓</span></div></div></article>
-        <article class="card" style="--i:3"><span class="n">3</span><h3>רואים מה חסר</h3><p>הבודק משווה שעות, שבת, הבראה, נסיעות ופנסיה, ומראה את הפער ואת ההודעה למעסיק.</p>
-          <div class="mini" aria-hidden="true"><div class="row"><b>התוצאה</b><span class="chip warn">חסר</span></div><div class="row"><span>חסרות שעות בתלוש</span><span>!</span></div></div></article>
+      <h2 class="view-title" style="--i:0">שלב אחרי <em>שלב</em></h2>
+      <div class="bento how3 how8">
+        <article class="card" style="--i:1"><span class="n">1</span><h3>מה לחשב</h3><p><b>השוואה</b> (אחרי ה-10): התלוש מול המשמרות שעבדת. או <b>חישוב משמרות</b> (לפני ה-10): כמה אמור להגיע.</p></article>
+        <article class="card" style="--i:2"><span class="n">2</span><h3>התפקיד</h3><p>מאבטח, רמ"ש או ראש צוות. ראש צוות מקליד שכר לשעה, או שכר גלובלי.</p></article>
+        <article class="card" style="--i:3"><span class="n">3</span><h3>המשמרות</h3><p>מיומן גוגל, מדוח השעות של המעסיק (Excel או PDF), או ידנית ב-+ ו-−. שישי, שבת וחג מזוהים לבד.</p></article>
+        <article class="card" style="--i:4"><span class="n">4</span><h3>כסף נוסף</h3><p>מילוי למישהו, הארכה, בונוס או החזר: ₪ לשעה, שעות וסיבה. שעות עבודה נכנסות לשעות הנוספות לפי היום.</p></article>
+        <article class="card" style="--i:5"><span class="n">5</span><h3>נסיעות</h3><p>כתובת וגיל, והאתר מחשב כמה נסיעות אמורות להופיע בתלוש.</p></article>
+        <article class="card" style="--i:6"><span class="n">6</span><h3>מס הכנסה</h3><p>מסמנים את נקודות הזיכוי שמגיעות לך: חייל משוחרר, ילדים, מילואים, תואר ועוד.</p></article>
+        <article class="card" style="--i:7"><span class="n">7</span><h3>התלוש</h3><p>בהשוואה מעלים את קובץ ה-PDF של התלוש. הוא נקרא על המכשיר שלך ולא עולה לשרת.</p></article>
+        <article class="card" style="--i:8"><span class="n">8</span><h3>התוצאה</h3><p>מה תקין ומה חסר, עם סכום והודעה למעסיק. או תלוש צפוי עם גרפים, להדפסה.</p></article>
       </div>
       <div class="view-cta"><a class="pill" href="check.html">בדוק את התלוש<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></div>
     </section>
@@ -458,7 +450,7 @@ a { color: inherit; }
 </script>
 <script>(function(){
 var KEY="bodekFlood",EASE="cubic-bezier(.7,0,.2,1)",busy=false;
-var IC={rights:'<path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7 2 14a3.2 3.2 0 0 0 6 0zM19 7l-3 7a3.2 3.2 0 0 0 6 0z"/>',home:'<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/>',how:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',privacy:'<path d="M12 3 5 6v5c0 4.4 2.9 8.3 7 10 4.1-1.7 7-5.6 7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',check:'<path d="M6 3h9l4 4v14H6z"/><path d="m9.5 14 2 2 3.5-4"/>',logo:'<image href="img/mascot.webp" x="0" y="0" width="64" height="64"/>'};
+var IC={rights:'<path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7 2 14a3.2 3.2 0 0 0 6 0zM19 7l-3 7a3.2 3.2 0 0 0 6 0z"/>',home:'<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/>',how:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',privacy:'<path d="M12 3 5 6v5c0 4.4 2.9 8.3 7 10 4.1-1.7 7-5.6 7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',check:'<path d="M6.5 3h11v18l-2.2-1.5-2.2 1.5-2.1-1.5-2.2 1.5-2.3-1.5z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3"/>',logo:'<image href="img/mascot.webp" x="0" y="0" width="64" height="64"/>'};
 function reduce(){return !!(window.__qaReduce||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))}
 function build(kind){
   var w=document.createElement("div");w.className="fnav";w.setAttribute("aria-hidden","true");
@@ -499,7 +491,7 @@ if(k&&IC[k]&&!reduce()){
 window.addEventListener("pageshow",function(e){if(e.persisted){document.querySelectorAll(".fnav").forEach(function(n){n.remove()});busy=false}});
 function plain(e){return e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button}
 function centre(el){var r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}
-var kinds={"index.html":"home","check.html":"check","privacy.html":"privacy","rights.html":"rights"};
+var kinds={"index.html":"home","index.html#how":"how","check.html":"check","privacy.html":"privacy","rights.html":"rights"};
 document.querySelectorAll("a.rb[href]").forEach(function(a){
   var href=a.getAttribute("href"),kind=kinds[href];
   if(!kind||a.getAttribute("aria-current")==="page")return;

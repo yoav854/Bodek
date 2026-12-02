@@ -177,12 +177,12 @@
 <a class="skip" href="#main">דלג לתוכן</a>
 <div class="app">
   <div class="rail">
-    <a class="logo" href="index.html" tabindex="-1" aria-hidden="true"><img src="img/mascot-bust.webp" width="48" height="48" alt="" decoding="async"></a>
     <nav aria-label="ניווט ראשי">
       <a class="rb" href="index.html" data-label="בית" aria-label="בית"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/></svg></a>
-      <a class="rb" href="check.html" data-label="בדיקת תלוש" aria-label="בדיקת תלוש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="m9.5 14 2 2 3.5-4"/></svg></a>
-      <a class="rb is-on" href="rights.html" data-label="הזכויות שלך" aria-label="הזכויות שלך" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7 2 14a3.2 3.2 0 0 0 6 0zM19 7l-3 7a3.2 3.2 0 0 0 6 0z"/></svg></a>
+      <a class="rb" href="index.html#how" data-label="איך זה עובד" aria-label="איך זה עובד"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></a>
+      <a class="rb" href="check.html" data-label="בדיקת תלוש" aria-label="בדיקת תלוש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3h11v18l-2.2-1.5-2.2 1.5-2.1-1.5-2.2 1.5-2.3-1.5z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3"/></svg></a>
       <a class="rb" href="privacy.html" data-label="פרטיות" aria-label="פרטיות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 2.9 8.3 7 10 4.1-1.7 7-5.6 7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></a>
+      <a class="rb is-on" href="rights.html" data-label="הזכויות שלך" aria-label="הזכויות שלך" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7 2 14a3.2 3.2 0 0 0 6 0zM19 7l-3 7a3.2 3.2 0 0 0 6 0z"/></svg></a>
     </nav>
     <span class="foot">2026</span>
   </div>
@@ -573,7 +573,7 @@ const VER = {p: 'אומת מול נוסח החוק, הצו או אתר רשמי'
 </script>
 <script>(function(){
 var KEY="bodekFlood",EASE="cubic-bezier(.7,0,.2,1)",busy=false;
-var IC={rights:'<path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7 2 14a3.2 3.2 0 0 0 6 0zM19 7l-3 7a3.2 3.2 0 0 0 6 0z"/>',home:'<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/>',how:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',privacy:'<path d="M12 3 5 6v5c0 4.4 2.9 8.3 7 10 4.1-1.7 7-5.6 7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',check:'<path d="M6 3h9l4 4v14H6z"/><path d="m9.5 14 2 2 3.5-4"/>',logo:'<image href="img/mascot.webp" x="0" y="0" width="64" height="64"/>'};
+var IC={rights:'<path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7 2 14a3.2 3.2 0 0 0 6 0zM19 7l-3 7a3.2 3.2 0 0 0 6 0z"/>',home:'<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/>',how:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',privacy:'<path d="M12 3 5 6v5c0 4.4 2.9 8.3 7 10 4.1-1.7 7-5.6 7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',check:'<path d="M6.5 3h11v18l-2.2-1.5-2.2 1.5-2.1-1.5-2.2 1.5-2.3-1.5z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3"/>',logo:'<image href="img/mascot.webp" x="0" y="0" width="64" height="64"/>'};
 function reduce(){return !!(window.__qaReduce||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))}
 function build(kind){
   var w=document.createElement("div");w.className="fnav";w.setAttribute("aria-hidden","true");
@@ -614,7 +614,7 @@ if(k&&IC[k]&&!reduce()){
 window.addEventListener("pageshow",function(e){if(e.persisted){document.querySelectorAll(".fnav").forEach(function(n){n.remove()});busy=false}});
 function plain(e){return e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button}
 function centre(el){var r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}
-var kinds={"index.html":"home","check.html":"check","privacy.html":"privacy","rights.html":"rights"};
+var kinds={"index.html":"home","index.html#how":"how","check.html":"check","privacy.html":"privacy","rights.html":"rights"};
 document.querySelectorAll("a.rb[href]").forEach(function(a){
   var href=a.getAttribute("href"),kind=kinds[href];
   if(!kind||a.getAttribute("aria-current")==="page")return;
