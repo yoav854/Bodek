@@ -508,6 +508,74 @@ body:has(#sbOpen){padding-bottom:0}
 .txrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .txrow .field{flex:1 1 120px}.txrow .field.wide{flex:2 1 220px}.txrow .del{padding:8px 10px}
 .tx-out .verdict{margin-top:4px}
+/* כפתור ההתחל, המעבר לעולם הכחול, והחלקה אחורה */
+:root{--wzb:linear-gradient(160deg,#1e3a8a 0%,#1d4ed8 55%,#2563eb 100%);--wzb-solid:#1d4ed8;--spring:cubic-bezier(.2,.9,.25,1)}
+.wz[data-step=start]{display:flex;flex-direction:column;min-height:min(70svh,640px);align-items:center;justify-content:center;text-align:center;gap:22px}
+.wz[data-step=start] .note{max-width:46ch}
+.wz-go1{align-self:center}
+#wzStart{width:clamp(150px,36vw,188px);aspect-ratio:1;border-radius:50%;padding:0;display:grid;place-items:center;position:relative;isolation:isolate;
+  background:var(--wzb)!important;border:0!important;color:#fff;font:700 clamp(1.5rem,3.6vw,1.9rem)/1 var(--display);letter-spacing:.01em;
+  box-shadow:0 26px 50px -20px rgb(29 78 216 / .8),inset 0 1px 0 rgb(255 255 255 / .28)!important}
+#wzStart .lbl{transition:opacity .2s ease}
+#wzStart::before,#wzStart::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgb(37 99 235 / .5);z-index:-1;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  #wzStart::before,#wzStart::after{animation:wzPulse 2.6s var(--spring) infinite}
+  #wzStart::after{animation-delay:1.3s}
+  .wz[data-step=start]:not([hidden])>*{animation:wzRise .6s var(--spring) both}
+  .wz[data-step=start]:not([hidden])>:nth-child(2){animation-delay:.08s}
+  .wz[data-step=start]:not([hidden])>#wzStart{animation:wzPop .7s var(--spring) .16s both}
+}
+@keyframes wzPulse{from{transform:scale(1);opacity:.9}to{transform:scale(1.6);opacity:0}}
+@keyframes wzRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes wzPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.wz-takeover{position:fixed;inset:0;z-index:90;background:var(--wzb);pointer-events:none;display:grid;place-items:center;will-change:clip-path,opacity}
+.wz-takeover span{color:#fff;font:700 clamp(1.5rem,3.6vw,1.9rem)/1 var(--display);position:fixed}
+/* העולם הכחול: מהשלב הראשון ועד התוצאה */
+html.wz-blue body{background:var(--wzb-solid)}
+html.wz-blue .app{background:var(--wzb)}
+html.wz-blue .app::before{opacity:.35}
+html.wz-blue .top h1,html.wz-blue .top h1 em,html.wz-blue .top .lead,html.wz-blue .wz-count,html.wz-blue .wz-swipe{color:#fff}
+html.wz-blue .wz-bar{background:rgb(255 255 255 / .22)}
+html.wz-blue .wz-bar b{background:#fff}
+html.wz-blue #result>div:first-of-type,html.wz-blue #result>div:first-of-type .note,html.wz-blue #rulesBox,html.wz-blue #rulesBox a{color:#e8efff}
+html.wz-blue .slip-how{background:rgb(255 255 255 / .94)}
+html.wz-blue #result>.slipform{border-color:#0f1f4d}
+.app{transition:background .4s ease}
+/* מעבר בין שלבים: קדימה נכנס משמאל, אחורה מימין (עברית) */
+.bento>.wz{touch-action:pan-y}
+@media (prefers-reduced-motion:no-preference){
+  .bento>.wz:not([hidden]):not([data-step=start]){animation:wzFwd .42s var(--spring) both}
+  .bento>.wz[data-dir=back]:not([hidden]):not([data-step=start]){animation-name:wzBack}
+  .bento>.wz.wz-late:not([hidden]){animation-delay:.5s}
+}
+@keyframes wzFwd{from{opacity:0;transform:translateX(-44px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes wzBack{from{opacity:0;transform:translateX(44px) scale(.985)}to{opacity:1;transform:none}}
+.wz-swipe{display:none;font-size:.8rem;opacity:.85}
+@media (pointer:coarse){.wz-swipe.show{display:inline-flex;align-items:center;gap:6px}}
+.role-line{margin:2px 0 0;font-size:1.02rem}
+.role-line b{font-family:var(--display)}
+/* גרפי עוגה */
+.slip-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pie{margin:0;background:#fff;border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 34px -26px rgb(20 45 55 / .4)}
+.pie figcaption{font:700 1rem/1.3 var(--display);color:var(--ink)}
+.pie-body{display:grid;grid-template-columns:1fr;gap:12px;align-items:center}
+.pie svg{width:100%;max-width:210px;height:auto;overflow:visible;margin-inline:auto;display:block}
+.pie-s{cursor:pointer;transition:transform .45s var(--spring),opacity .3s ease,filter .45s var(--spring)}
+.pie-s.on{transform:translate(var(--dx),var(--dy));filter:drop-shadow(0 8px 10px rgb(15 23 42 / .32))}
+.pie.has-on .pie-s:not(.on){opacity:.42}
+.pie-c1{font:600 11px var(--body);fill:var(--muted)}
+.pie-c2{font:700 16px var(--display);fill:var(--ink)}
+.pie-legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.pie-legend button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;cursor:pointer;font-size:.86rem;color:var(--ink)}
+.pie-legend button:hover,.pie-legend button[aria-pressed=true]{background:var(--accent-soft)}
+.pie-legend button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pie-legend i{width:12px;height:12px;border-radius:4px}
+.pie-legend .v{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.pie-how{margin:0;min-height:2.6em;font-size:.88rem;color:var(--ink);background:#f4f7fb;border-radius:12px;padding:8px 12px}
+@media (prefers-reduced-motion:no-preference){.pie-how.pop{animation:wzRise .35s var(--spring)}}
+@media (max-width:900px){.slip-charts{grid-template-columns:1fr}}
+
+@media (prefers-reduced-motion:reduce){.pie-s,.app{transition:none}}
 </style>
 <script>try{if(sessionStorage.getItem("bodekFlood")){document.documentElement.className+=" fl-in";setTimeout(function(){document.documentElement.classList.remove("fl-in")},2500)}}catch(e){}</script>
 </head>
@@ -535,12 +603,13 @@ body:has(#sbOpen){padding-bottom:0}
       <div class="wz-prog" id="wzProg" hidden>
         <span class="wz-count" id="wzCount" aria-live="polite"></span>
         <i class="wz-bar" aria-hidden="true"><b id="wzFill"></b></i>
+        <span class="wz-swipe" id="wzSwipe">← החלק שמאלה כדי לחזור</span>
       </div>
 
       <section class="card wz" data-step="start" aria-labelledby="sStart">
         <h2 id="sStart" tabindex="-1">בודקים בכמה שלבים קצרים</h2>
         <p class="note">בכל שלב שאלה אחת, ואי אפשר להמשיך בלי למלא אותה. כך שום פרט לא נשכח. בסוף רואים מה תקין ומה חסר, עם סכום והסבר.</p>
-        <button class="primary wz-go1" id="wzStart" type="button">התחל</button>
+        <button class="primary wz-go1" id="wzStart" type="button"><span class="lbl">התחל</span></button>
       </section>
 
       <section class="card wz" data-step="mode" aria-labelledby="sMode" hidden>
@@ -2241,6 +2310,135 @@ document.getElementById('txKids').addEventListener('change', e => { if (e.target
 document.getElementById('txDeg').addEventListener('change', e => { if (e.target.checked && !document.querySelector('#txDegRows .txrow')) addDegRow(); });
 document.getElementById('txAddKid').addEventListener('click', addKidRow);
 document.getElementById('txAddDeg').addEventListener('click', addDegRow);
+/* ===================== כפתור ההתחל והעולם הכחול =====================
+   לחיצה על "התחל": הכתב דוהה, העיגול הכחול גדל עד שהוא מכסה את כל המסך, והשלבים נפתחים על אותו רקע כחול.
+   חזרה למסך הפתיחה: אותו מעבר הפוך, המסך מתכווץ חזרה לכפתור */
+const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function takeover(fromBtn, grow){
+  if (reduceMotion() || !fromBtn || !fromBtn.animate) return;
+  const r = fromBtn.getBoundingClientRect(); if (!r.width) return;
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 8;
+  const o = document.createElement('div'); o.className = 'wz-takeover'; o.setAttribute('aria-hidden', 'true');
+  o.innerHTML = `<span style="left:${cx}px;top:${cy}px;transform:translate(-50%,-50%)">התחל</span>`;
+  document.body.appendChild(o);
+  const small = `circle(${r.width / 2}px at ${cx}px ${cy}px)`, big = `circle(${far}px at ${cx}px ${cy}px)`;
+  const lbl = o.querySelector('span');
+  if (grow){
+    lbl.animate([{opacity: 1}, {opacity: 0}], {duration: 220, easing: 'ease-out', fill: 'forwards'});
+    o.style.clipPath = small; // מהפריים הראשון: בגודל הכפתור, לא מסך מלא
+    o.animate([{clipPath: small}, {clipPath: big}], {duration: 680, delay: 120, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'both'})
+      .finished.then(() => o.animate([{opacity: 1}, {opacity: 0}], {duration: 260, easing: 'ease-out', fill: 'forwards'}).finished).then(() => o.remove()).catch(() => o.remove());
+  } else {
+    lbl.style.opacity = '0'; o.style.clipPath = big;
+    o.animate([{clipPath: big}, {clipPath: small}], {duration: 560, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards'}).finished
+      .then(() => lbl.animate([{opacity: 0}, {opacity: 1}], {duration: 160, fill: 'forwards'}).finished)
+      .then(() => o.animate([{opacity: 1}, {opacity: 0}], {duration: 180, fill: 'forwards'}).finished).then(() => o.remove()).catch(() => o.remove());
+  }
+}
+// החלקה אחורה במגע: גוררים את הכרטיס שמאלה (בעברית השלב הקודם נמצא מימין), והוא עוקב אחרי האצבע. מעבר לסף, או בתנועה מהירה, חוזרים שלב
+function stepBack(){ const st = stepsFor(); goStep(st[Math.max(0, st.indexOf(stepNow) - 1)]); }
+(function swipeBack(){
+  let st = null;
+  const clear = c => { c.style.transition = c.style.transform = c.style.opacity = ''; };
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || stepNow === 'start' || st) return;
+    const c = wzCard(stepNow);
+    if (!c || !c.contains(e.target) || e.target.closest('input,textarea,select,[contenteditable],.callist,.pie')) return;
+    st = {x: e.clientX, y: e.clientY, t: performance.now(), c, on: false, id: e.pointerId, last: 0};
+  }, {passive: true});
+  addEventListener('pointermove', e => {
+    if (!st || e.pointerId !== st.id) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!st.on){
+      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)){ st = null; return; } // גלילה רגילה
+      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      st.on = true; st.c.style.transition = 'none';
+    }
+    const m = dx < 0 ? dx : dx * 0.18, k = Math.min(Math.abs(m), 320) / 320; // לצד השני: התנגדות
+    st.c.style.transform = `translateX(${m}px) scale(${1 - k * 0.04})`;
+    st.c.style.opacity = String(1 - k * 0.55);
+    st.v = (dx - st.last) / Math.max(1, performance.now() - (st.tl || st.t)); st.last = dx; st.tl = performance.now();
+  }, {passive: true});
+  const end = e => {
+    if (!st || e.pointerId !== st.id) return;
+    const s0 = st; st = null; if (!s0.on) return;
+    const dx = e.clientX - s0.x, go = dx < -90 || (dx < -50 && (s0.v || 0) < -0.5);
+    s0.c.style.transition = 'transform .3s var(--spring), opacity .3s ease';
+    if (go && e.type === 'pointerup'){
+      s0.c.style.transform = 'translateX(-115%) scale(.96)'; s0.c.style.opacity = '0';
+      setTimeout(() => { clear(s0.c); stepBack(); try { localStorage.setItem('wzSwiped', '1'); } catch (x){} }, 230);
+    } else { s0.c.style.transform = ''; s0.c.style.opacity = ''; setTimeout(() => clear(s0.c), 320); }
+  };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+})();
+/* ===================== התפקיד הבכיר וגרפי העוגה בתלוש הצפוי ===================== */
+// ראש צוות מעל רמ"ש, ורמ"ש מעל מאבטח. מי שעבד גם כרמ"ש נרשם רמ"ש
+function seniorRole(sh, role){
+  const rank = {guard: 0, ramash: 1, lead: 2}; let best = role || 'guard';
+  for (const t of SHIFT_TYPES) if ((sh[t.id] || 0) > 0 && rank[t.kind] > rank[best]) best = t.kind;
+  for (const o of sh._ovr || []){ const t = SHIFT_TYPES.find(x => x.id === o.type); if (t && rank[t.kind] > rank[best]) best = t.kind; }
+  return best;
+}
+// הצבעים נבדקו בכלי הבדיקה של dataviz (הפרדה לעיוורון צבעים ולראייה רגילה), בלי כתום. ליד כל צבע יש שם וסכום
+const PIE_COLORS = ['#257de0', '#00b894', '#6a4ce2', '#f2a600', '#ee7fac', '#008a17'];
+function pieHtml(key, title, items){
+  items = items.filter(i => i.value > 0.004);
+  if (items.length > 6){
+    const rest = items.slice(5);
+    items = items.slice(0, 5).concat([{label: 'אחר', value: r2(rest.reduce((a, x) => a + x.value, 0)), how: rest.map(x => `${x.label}: ${fmt(x.value)} ₪`).join(' · ')}]);
+  }
+  const total = r2(items.reduce((a, x) => a + x.value, 0)), C = 110, R = 94, r = 58;
+  const pt = (rad, a) => `${(C + rad * Math.cos(a)).toFixed(2)} ${(C + rad * Math.sin(a)).toFixed(2)}`;
+  let a = -Math.PI / 2;
+  const slices = items.map((it, i) => {
+    const f = it.value / total, a0 = a, a1 = a + f * 2 * Math.PI, mid = (a0 + a1) / 2; a = a1;
+    const big = a1 - a0 > Math.PI ? 1 : 0;
+    const d = f > 0.9999 ? `M${C - R} ${C}A${R} ${R} 0 1 1 ${C + R} ${C}A${R} ${R} 0 1 1 ${C - R} ${C}ZM${C - r} ${C}A${r} ${r} 0 1 0 ${C + r} ${C}A${r} ${r} 0 1 0 ${C - r} ${C}Z`
+      : `M${pt(R, a0)}A${R} ${R} 0 ${big} 1 ${pt(R, a1)}L${pt(r, a1)}A${r} ${r} 0 ${big} 0 ${pt(r, a0)}Z`;
+    return `<path class="pie-s" data-i="${i}" d="${d}" fill="${PIE_COLORS[i]}" fill-rule="evenodd" stroke="#fff" stroke-width="2" style="--dx:${(Math.cos(mid) * 10).toFixed(1)}px;--dy:${(Math.sin(mid) * 10).toFixed(1)}px"></path>`;
+  }).join('');
+  const pct = v => Math.round(v / total * 1000) / 10;
+  return `<figure class="pie" data-pie="${key}" data-how="${esc(JSON.stringify(items.map(x => [x.label, x.value, x.how || ''])))}">
+    <figcaption>${esc(title)}</figcaption>
+    <div class="pie-body">
+      <svg viewBox="-12 -12 244 244" role="img" aria-label="${esc(title)}: ${items.map(x => `${esc(x.label)} ${pct(x.value)}%`).join(', ')}">${slices}
+        <text x="${C}" y="${C - 6}" text-anchor="middle" class="pie-c1">סה"כ</text><text x="${C}" y="${C + 16}" text-anchor="middle" class="pie-c2">${fmt0(total)} ₪</text></svg>
+      <ul class="pie-legend">${items.map((x, i) => `<li><button type="button" data-i="${i}" aria-pressed="false"><i style="background:${PIE_COLORS[i]}"></i><span>${esc(x.label)}</span><span class="v">${fmt(x.value)} ₪ · ${pct(x.value)}%</span></button></li>`).join('')}</ul>
+    </div>
+    <p class="pie-how" aria-live="polite">לחץ על חלק בעוגה כדי לראות איך הוא חושב.</p>
+  </figure>`;
+}
+// לחיצה על חלק (או על השורה שלו במקרא): החלק צף החוצה מעל מקומו, ומתחת מופיע איך הוא חושב. לחיצה נוספת מחזירה
+function bindPies(el){
+  el.querySelectorAll('.pie').forEach(fig => {
+    const data = JSON.parse(fig.dataset.how), how = fig.querySelector('.pie-how'), base = how.textContent;
+    const pick = i => {
+      const was = fig.querySelector(`.pie-s[data-i="${i}"]`).classList.contains('on');
+      fig.querySelectorAll('.pie-s').forEach(s => s.classList.toggle('on', !was && s.dataset.i === String(i)));
+      fig.querySelectorAll('.pie-legend button').forEach(b => b.setAttribute('aria-pressed', String(!was && b.dataset.i === String(i))));
+      fig.classList.toggle('has-on', !was);
+      const [label, value, why] = data[i];
+      how.innerHTML = was ? esc(base) : `<b>${esc(label)}: ${fmt(value)} ₪.</b> ${esc(why)}`;
+      how.classList.remove('pop'); void how.offsetWidth; how.classList.add('pop');
+    };
+    fig.querySelectorAll('.pie-s, .pie-legend button').forEach(n => n.addEventListener('click', () => pick(n.dataset.i)));
+  });
+}
+// מה נכנס לכל עוגה, ואיך כל חלק חושב
+function slipPies(X, PR, pts){
+  const R = X.R, p = x => String(Math.round(x * 10000) / 100) + '%';
+  const pay = X.lines.map(l => ({label: l.name, value: l.amount, how: l.qty != null ? `${fmtH(l.qty)} שעות × ${fmt(l.rate)} ₪ לשעה.` : 'השכר הגלובלי שהקלדת.'}));
+  if (X.havraa) pay.push({label: 'הבראה', value: X.havraa, how: `${fmtH(X.hvH)} שעות רגילות × ${fmt(R.havraaPerHour)} ₪ (עד ${fmtH(R.havraaCapHours)} שעות בחודש).`});
+  if (X.money) pay.push({label: 'כסף נוסף', value: X.money, how: (PR.vars || []).map(v => `${v.name}: ${fmt(v.unit)} × ${fmtH(v.qty)}`).join(' · ') + '. בלי שעות נוספות.'});
+  if (X.travel) pay.push({label: 'נסיעות', value: X.travel, how: PR.travel ? (PR.travel.basis === 'monthly' ? `חופשי חודשי (${PR.travel.profileName}): ${fmt(PR.travel.monthly)} ₪, זול יותר מ-${fmtH(PR.travel.workDays)} ימים × ${fmt(PR.travel.roundTrip)} ₪.` : `${fmtH(PR.travel.workDays)} ימים × ${fmt(PR.travel.roundTrip)} ₪ הלוך-חזור, זול יותר מחופשי חודשי.`) : ''});
+  const ded = [
+    {label: 'מס הכנסה', value: X.tax(pts), how: `לפי מדרגות המס על ברוטו ${fmt(X.gross)} ₪, פחות ${fmtH(pts)} נקודות זיכוי × ${fmt0(R.creditPoint)} ₪ ופחות זיכוי על הפנסיה.`},
+    {label: 'ביטוח לאומי ובריאות', value: X.bl, how: `${(R.blLow * 100).toFixed(2)}% על השכר עד ${fmt0(R.blThreshold)} ₪, ו-${(R.blHigh * 100).toFixed(2)}% על מה שמעל.`},
+    {label: 'פנסיה', value: X.pensEe, how: `${p(R.pensionEmployee)} מהשכר${X.travel ? `, ו-${p(R.pensionTravel)} מהנסיעות` : ''}. בלי הכסף הנוסף.`},
+    {label: 'קרן השתלמות', value: X.kerenEe, how: `${p(R.kerenEmployee)} מ-${fmt(X.kerenBase)} ₪ (שעות רגילות עד ${fmtH(R.kerenCapHours)} × שכר מינימום לשעה, ועוד ההבראה).`},
+  ];
+  return `<div class="slip-charts">${pieHtml('pay', 'התפלגות התשלומים', pay)}${pieHtml('ded', 'הניכויים', ded)}</div>`;
+}
 /* ===================== שלב הנסיעות: כתובת וגיל, ומה צפוי בתלוש (travel.js) ===================== */
 const trVal = id => document.getElementById(id).value.trim();
 // החישוב תקף רק לכתובות, לגיל ולמספר המשמרות שהיו כשלחצו "חשב"
@@ -2283,9 +2481,22 @@ function wzSync(){
 }
 function goStep(s, focus = true){
   const steps = stepsFor(), i = steps.indexOf(s), last = i === steps.length - 1, $ = id => document.getElementById(id);
+  const prev = stepNow, oldCard = wzCard(prev), oldH = oldCard && !oldCard.hidden ? oldCard.offsetHeight : 0;
   stepNow = s;
   document.querySelectorAll('.wz').forEach(c => { c.hidden = c.dataset.step !== s; });
   const card = wzCard(s);
+  card.dataset.dir = steps.indexOf(s) < steps.indexOf(prev) ? 'back' : 'fwd';
+  // העולם הכחול: מהשלב הראשון ועד התוצאה. חזרה למסך הפתיחה: המסך מתכווץ חזרה לכפתור
+  const wasBlue = document.documentElement.classList.contains('wz-blue');
+  document.documentElement.classList.toggle('wz-blue', s !== 'start');
+  if (wasBlue && s === 'start') takeover($('wzStart'), false);
+  // בלי קפיצת גובה: הכרטיס החדש נפתח מהגובה של הקודם
+  if (oldH && prev !== 'start' && s !== 'start' && !reduceMotion() && card.animate){
+    const newH = card.offsetHeight;
+    if (Math.abs(newH - oldH) > 6){ card.style.overflow = 'hidden'; card.animate([{height: oldH + 'px'}, {height: newH + 'px'}], {duration: 420, easing: 'cubic-bezier(.2,.9,.25,1)'}).finished.then(() => { card.style.overflow = ''; }).catch(() => { card.style.overflow = ''; }); }
+  }
+  let swiped = false; try { swiped = !!localStorage.getItem('wzSwiped'); } catch (e){}
+  $('wzSwipe').classList.toggle('show', i >= 2 && !swiped);
   $('wzProg').hidden = s === 'start';
   if (s !== 'start'){ const n = steps.length - 1; $('wzCount').textContent = `שלב ${i} מתוך ${n}: ${STEP_NAME[s]}`; $('wzFill').style.width = Math.round(i / n * 100) + '%'; }
   // כפתור החישוב יושב בשלב האחרון: התלוש, או כסף נוסף בחישוב משמרות
@@ -2314,7 +2525,11 @@ function nextStep(){
   goStep(steps[steps.indexOf(stepNow) + 1]);
   return true;
 }
-document.getElementById('wzStart').addEventListener('click', () => goStep('mode'));
+document.getElementById('wzStart').addEventListener('click', () => {
+  const b = document.getElementById('wzStart'), m = wzCard('mode');
+  if (!reduceMotion()){ m.classList.add('wz-late'); setTimeout(() => m.classList.remove('wz-late'), 1300); }
+  takeover(b, true); goStep('mode');
+});
 document.querySelectorAll('.wz-next').forEach(b => b.addEventListener('click', nextStep));
 document.querySelectorAll('.wz-back').forEach(b => b.addEventListener('click', () => { const st = stepsFor(); goStep(st[Math.max(0, st.indexOf(stepNow) - 1)]); }));
 document.querySelectorAll('.pick[data-mode]').forEach(b => b.addEventListener('click', () => {
@@ -2521,6 +2736,7 @@ function slipHtml(X, info){
     <p class="sf-foot">חושב לפי ${esc(R.label)}. הערכה בלבד: לא כולל דמי טיפול לארגון העובדים (בדרך כלל עד 0.8%), ובתלוש עצמו ייתכנו הבדלי עיגול של אגורות.${X.missing.length ? ` לא חושבו שעות של ${X.missing.map(esc).join(', ')}, כי לא הוקלד להן שכר לשעה.` : ''} tlushi.vercel.app</p>
   </article>
   <div class="slip-tools">
+    ${slipPies(X, info.PR || {}, P0)}
     <button type="button" class="btn slip-print">הדפס או שמור PDF</button>
     <p class="note slip-pts">נקודות זיכוי: ${(info.parts || [['תושב/ת ישראל', P0]]).map(x => `${esc(x[0])} ${fmtH(x[1])}`).join(' · ')}. לשינוי: חזור לשלב "מס הכנסה".</p>
   </div>`;
@@ -2535,6 +2751,7 @@ function bindSlipPoints(el, X){
   };
   boxes.forEach(b => b.addEventListener('change', upd));
   const pb = el.querySelector('.slip-print'); if (pb) pb.addEventListener('click', () => printSlip());
+  bindPies(el);
 }
 // הדפסה: רק התלוש, בעותק נפרד בסוף הדף. בדפדפן זה גם "שמור כ-PDF"
 function prepareSlipPrint(){
@@ -2559,7 +2776,7 @@ function shiftsSummary(){
   const money = PR.vars, mSum = r2(money.reduce((a, v) => a + v.unit * v.qty, 0));
   const used = shiftGroups(sh).map(g => `${g.n} × ${g.t.kind === 'guard' ? '' : KIND_NAME[g.t.kind] + ', '}${splitWhy(g.t.base, g.h, g.pre)}`);
   const X = expectedSlip(sh, PR, ym), R0 = rulesFor(ym || '1900-01');
-  const rate = PR.role === 'lead' ? PR.leadRate : R0 ? R0.roleRates[PR.role] : 0;
+  const rate = PR.role === 'lead' ? PR.leadRate : R0 ? R0.roleRates[PR.role] : 0, senior = seniorRole(sh, PR.role);
   const el = document.getElementById('result');
   el.dataset.kind = 'result'; el.hidden = false;
   const how = `
@@ -2571,8 +2788,8 @@ function shiftsSummary(){
         <tr><td><b>סך הכל</b></td><td></td><td class="n"><b>${fmt(mSum)} ₪</b></td></tr></tbody></table></div></div>` : ''}
       ${PR.travel ? `<div class="sf-how"><h3>נסיעות</h3>${travelHtml(PR.travel)}</div>` : ''}`;
   el.innerHTML = `
-    <div style="display:flex;flex-direction:column;gap:2px"><h2>התלוש הצפוי שלך</h2><p class="note">${S.count} משמרות, ${fmtH(S.hours)} שעות ב${esc(ym ? ymLabel(ym) : '')} · חושב כ${esc(KIND_NAME[PR.role])}</p></div>
-    ${X ? slipHtml(X, {month: ym ? ymLabel(ym) : '', role: KIND_NAME[PR.role], rate, points: PR.points, parts: PR.pointsParts, global: PR.role === 'lead' && PR.payType === 'global' ? PR.leadGlobal : 0, count: S.count, hours: S.hours})
+    <div style="display:flex;flex-direction:column;gap:2px"><h2>התלוש הצפוי שלך</h2><p class="role-line">התפקיד: <b>${esc(KIND_NAME[senior])}</b></p><p class="note">${S.count} משמרות, ${fmtH(S.hours)} שעות ב${esc(ym ? ymLabel(ym) : '')}</p></div>
+    ${X ? slipHtml(X, {month: ym ? ymLabel(ym) : '', role: KIND_NAME[senior], PR, rate, points: PR.points, parts: PR.pointsParts, global: PR.role === 'lead' && PR.payType === 'global' ? PR.leadGlobal : 0, count: S.count, hours: S.hours})
       : `<div class="verdict ok"><span class="big">${S.count} משמרות, ${fmtH(S.hours)} שעות</span><span>אין כללים לחודש הזה, ולכן אין חישוב כסף.</span></div>`}
     <details class="others slip-how"${X ? '' : ' open'}><summary>איך זה חושב: השעות, הכסף הנוסף והנסיעות</summary>${how}</details>`;
   if (X) bindSlipPoints(el, X);

@@ -367,6 +367,57 @@
       fails.length ? bad('חישוב', 'נקודות זיכוי', 'גבוה', fails.join('; '), 'לבדוק את taxPoints(), reservePts(), olehPts(), degPts() והכרטיס בבדיקה') : ok('חישוב', 'נקודות זיכוי: בסיס, אישה, חייל, ילדים, מוגבלות, הורה יחיד, מילואים, עולה, תארים, והשוואה לתלוש');
     }
 
+    // 5יב. כפתור ההתחל והעולם הכחול, החלקה אחורה, התפקיד הבכיר, וגרפי העוגה בתלוש הצפוי
+    {
+      const fails = [], $ = id => document.getElementById(id), html = document.documentElement, wait = ms => new Promise(r => setTimeout(r, ms));
+      goStep('start');
+      if (html.classList.contains('wz-blue')) fails.push('מסך הפתיחה כחול');
+      $('wzStart').click();
+      if (stepNow !== 'mode' || !html.classList.contains('wz-blue')) fails.push('אחרי התחל: ' + stepNow + ' כחול=' + html.classList.contains('wz-blue'));
+      // החלקה במגע: גרירה שמאלה מחזירה שלב. גרירה קצרה או ימינה לא
+      goStep('role'); goStep('shifts');
+      const card = wzCard('shifts'), h2 = card.querySelector('h2'), P = (t, x, y) => h2.dispatchEvent(new PointerEvent(t, {pointerType: 'touch', pointerId: 7, clientX: x, clientY: y, bubbles: true}));
+      // כמו אצבע: אירוע כל 16 מילישניות
+      const drag = async pts => { P('pointerdown', ...pts[0]); for (const q of pts.slice(1, -1)){ await wait(16); P('pointermove', ...q); } await wait(16); P('pointerup', ...pts[pts.length - 1]); await wait(450); };
+      await drag([[300, 200], [285, 201], [240, 202], [160, 203], [160, 203]]);
+      if (stepNow !== 'role') fails.push('החלקה שמאלה לא חזרה שלב: ' + stepNow);
+      goStep('shifts'); await drag([[300, 200], [290, 200], [280, 200], [270, 200], [260, 200]]);
+      if (stepNow !== 'shifts') fails.push('גרירה קצרה החזירה שלב');
+      await drag([[100, 200], [120, 200], [200, 200], [300, 200], [300, 200]]);
+      if (stepNow !== 'shifts') fails.push('גרירה ימינה החזירה שלב');
+      await drag([[300, 100], [302, 160], [250, 240], [200, 300], [200, 300]]);
+      if (stepNow !== 'shifts') fails.push('גלילה למטה נחשבה להחלקה');
+      if (card.style.transform) fails.push('הכרטיס נשאר מוזז');
+      goStep('start'); if (html.classList.contains('wz-blue')) fails.push('חזרה לפתיחה נשארה כחולה');
+      // התפקיד הבכיר: מאבטח שעבד גם משמרת רמ"ש נרשם רמ"ש
+      if (seniorRole({morning: 5, rDay: 1, _ovr: []}, 'guard') !== 'ramash' || seniorRole({morning: 5, _ovr: []}, 'guard') !== 'guard' || seniorRole({L_morning: 2, rDay: 1, _ovr: []}, 'lead') !== 'lead') fails.push('תפקיד בכיר');
+      const cm = $('calMonth'), cm0 = cm.value; cm.value = '2026-11';
+      const g = document.querySelector('input[name=role][value=guard]'); g.checked = true; g.dispatchEvent(new Event('change', {bubbles: true}));
+      setCount('morning', 8); setCount('noon', 6); setCount('night', 7); setCount('motzash', 3); setCount('rDay', 1);
+      mode = 'shifts'; shiftsSummary();
+      const res = $('result'), num = t => parseFloat(String(t).replace(/[^\d.]/g, ''));
+      if (!/התפקיד: רמ"ש/.test(res.querySelector('.role-line') ? res.querySelector('.role-line').textContent : '')) fails.push('שורת התפקיד: ' + (res.querySelector('.role-line') || {}).textContent);
+      const pies = res.querySelectorAll('.slip-tools .pie');
+      if (pies.length !== 2 || !res.querySelector('.slip-tools .slip-charts + .slip-print')) fails.push('שני גרפי עוגה מעל כפתור ההדפסה');
+      else {
+        const X = expectedSlip(currentShifts(), getProfile(), '2026-11'), pts = getProfile().points;
+        const sum = f => [...f.querySelectorAll('.pie-legend .v')].reduce((a, v) => a + num(v.textContent.split('·')[0]), 0);
+        if (Math.abs(sum(pies[0]) - X.gross) > 0.05) fails.push(`עוגת התשלומים ${sum(pies[0])} ≠ ברוטו ${X.gross}`);
+        const ded = r2(X.tax(pts) + X.bl + X.pensEe + X.kerenEe);
+        if (Math.abs(sum(pies[1]) - ded) > 0.05) fails.push(`עוגת הניכויים ${sum(pies[1])} ≠ ${ded}`);
+        if (pies[0].querySelectorAll('.pie-s').length > 6 || pies[0].querySelectorAll('.pie-s').length !== pies[0].querySelectorAll('.pie-legend button').length) fails.push('מספר חלקים ומקרא');
+        const s0 = pies[0].querySelector('.pie-s'); s0.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+        if (!s0.classList.contains('on') || !pies[0].classList.contains('has-on') || !/×/.test(pies[0].querySelector('.pie-how').textContent)) fails.push('לחיצה על חלק: ' + pies[0].querySelector('.pie-how').textContent);
+        s0.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+        if (s0.classList.contains('on') || pies[0].classList.contains('has-on')) fails.push('לחיצה שנייה לא החזירה');
+        pies[1].querySelector('.pie-legend button').click();
+        if (!pies[1].querySelector('.pie-s.on') || !/נקודות זיכוי|ביטוח|%/.test(pies[1].querySelector('.pie-how').textContent)) fails.push('לחיצה במקרא של הניכויים');
+        if (document.getElementById('printSlip')) fails.push('הדפסה פתוחה');
+      }
+      mode = 'slip'; res.innerHTML = ''; ['morning', 'noon', 'night', 'motzash', 'rDay'].forEach(t => setCount(t, 0)); cm.value = cm0; goStep('start');
+      fails.length ? bad('מסך', 'פתיחה, החלקה ועוגות', 'גבוה', fails.join('; '), 'לבדוק את takeover(), swipeBack, seniorRole() ו-pieHtml()') : ok('מסך', 'פתיחה כחולה, החלקה אחורה, תפקיד בכיר ושני גרפי עוגה עם פירוט בלחיצה');
+    }
+
     // 5ב. חג = שבת ביומן: ערב חג בצהריים 1+7, הלילה שבו החג נכנס 8, ביום החג 8, מוצאי חג 5
     const hv2 = (d1, h1, d2, h2) => ({summary: 'משמרת', start: {dateTime: `2026-09-${d1}T${h1}:00+03:00`}, end: {dateTime: `2026-09-${d2}T${h2}:00+03:00`}});
     const hc = classifyEvents([hv2('21', '15:00', '21', '23:00'), hv2('21', '23:00', '22', '07:00'), hv2('22', '07:00', '22', '15:00'), hv2('22', '23:00', '23', '07:00')], '2026-09', new Set(['2026-09-22'])).map(x => x.type).join(',');
