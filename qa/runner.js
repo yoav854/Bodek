@@ -230,6 +230,36 @@
       fails.length ? bad('מסך', 'חישוב משמרות: כסף', 'גבוה', fails.join('; '), 'לבדוק את expectedSlip() ו-slipHtml()') : ok('מסך', 'חישוב משמרות: ברוטו, ניכויים, נטו, הפקדות, ונקודות זיכוי שמעדכנות את הנטו');
     }
 
+    // 5ח. ראש צוות בשכר גלובלי: אפשר לבחור בשלב התפקיד, חסימה בלי סכום, תלוש צפוי עם הגלובלי ותוספות בלבד, וניחוש השורה בתלוש
+    {
+      const fails = [], $ = id => document.getElementById(id), near = (a, b) => Math.abs(a - b) < 0.015;
+      const ld = document.querySelector('input[name=role][value=lead]'); ld.checked = true; ld.dispatchEvent(new Event('change', {bubbles: true}));
+      const pg = document.querySelector('input[name=payType][value=global]'), ph = document.querySelector('input[name=payType][value=hourly]');
+      if (pg.closest('.seg').hidden || $('leadBox').hidden) fails.push('אין בחירה של שכר גלובלי');
+      pg.checked = true; pg.dispatchEvent(new Event('change', {bubbles: true}));
+      $('leadGlobal').value = ''; $('leadRate').value = '';
+      if (!/גלובלי/.test(stepProblem('role'))) fails.push('גלובלי בלי סכום לא נחסם: ' + stepProblem('role'));
+      $('leadGlobal').value = '9100';
+      if (stepProblem('role')) fails.push('גלובלי עם סכום נחסם: ' + stepProblem('role'));
+      // 10 בקרים של 10 שעות: 80 רגילות (בגלובלי), 20 ב-125%. ערך שעה 9100/182 = 50. תוספת 20 × 50 × 0.25 = 250
+      const cm = $('calMonth'), cm0 = cm.value; cm.value = '2026-11';
+      const X = expectedSlip({L_morning: 10, _ovr: [{type: 'L_morning', n: 10, hours: 10}]}, getProfile(), '2026-11');
+      const gl = X && X.lines.find(l => l.name === 'שכר גלובלי'), ot = X && X.lines.find(l => /תוספת/.test(l.name));
+      if (!gl || gl.amount !== 9100) fails.push('אין שורת שכר גלובלי 9,100');
+      if (!ot || !near(ot.amount, 250) || ot.qty !== 20) fails.push('תוספת שעות נוספות: ' + JSON.stringify(ot));
+      if (X && X.lines.some(l => /שעות רגילות/.test(l.name))) fails.push('שעות רגילות שולמו בנוסף לגלובלי');
+      $('leadHour').value = '60'; const X2 = expectedSlip({L_morning: 10, _ovr: [{type: 'L_morning', n: 10, hours: 10}]}, getProfile(), '2026-11');
+      if (!near(X2.lines.find(l => /תוספת/.test(l.name)).amount, 300)) fails.push('ערך שעה שהוקלד לא נכנס לתוספת');
+      // ניחוש השורה בתלוש לפי הסכום
+      const keep = currentSlip; currentSlip = {lines: [{name: 'נסיעות', amount: 200}, {name: 'משכורת', amount: 9100}], month: {ym: '2026-11'}};
+      $('leadLine').value = ''; fillLineSelects();
+      if ($('leadLine').value !== '1' || $('gLineBox').hidden) fails.push('השורה הגלובלית לא נוחשה: ' + $('leadLine').value);
+      currentSlip = keep; $('leadLine').value = ''; fillLineSelects();
+      $('leadGlobal').value = $('leadHour').value = ''; ph.checked = true; ph.dispatchEvent(new Event('change', {bubbles: true}));
+      const g = document.querySelector('input[name=role][value=guard]'); g.checked = true; g.dispatchEvent(new Event('change', {bubbles: true})); cm.value = cm0;
+      fails.length ? bad('מסך', 'ראש צוות גלובלי', 'גבוה', fails.join('; '), 'לבדוק את stepProblem(role), expectedSlip() ו-fillLineSelects()') : ok('מסך', 'ראש צוות גלובלי: בחירה, חסימה, תלוש צפוי עם תוספות בלבד וניחוש השורה');
+    }
+
     // 5ב. חג = שבת ביומן: ערב חג בצהריים 1+7, הלילה שבו החג נכנס 8, ביום החג 8, מוצאי חג 5
     const hv2 = (d1, h1, d2, h2) => ({summary: 'משמרת', start: {dateTime: `2026-09-${d1}T${h1}:00+03:00`}, end: {dateTime: `2026-09-${d2}T${h2}:00+03:00`}});
     const hc = classifyEvents([hv2('21', '15:00', '21', '23:00'), hv2('21', '23:00', '22', '07:00'), hv2('22', '07:00', '22', '15:00'), hv2('22', '23:00', '23', '07:00')], '2026-09', new Set(['2026-09-22'])).map(x => x.type).join(',');

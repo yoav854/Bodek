@@ -546,7 +546,8 @@ body:has(#sbOpen){padding-bottom:0}
           <label class="role"><input type="radio" name="role" value="lead"><b>ראש צוות</b><span class="note">לפי השכר שלך</span></label>
         </div>
         <div id="leadBox" hidden style="display:flex;flex-direction:column;gap:10px">
-          <div class="seg" role="radiogroup" aria-label="סוג השכר" hidden>
+          <span class="sub">איך משלמים לך?</span>
+          <div class="seg" role="radiogroup" aria-label="סוג השכר">
             <label><input type="radio" name="payType" value="hourly" checked>שעתי</label>
             <label><input type="radio" name="payType" value="global">גלובלי</label>
           </div>
@@ -554,9 +555,9 @@ body:has(#sbOpen){padding-bottom:0}
             <label class="field"><span>השכר שלך לשעה (₪)</span><input type="number" id="leadRate" inputmode="decimal" min="0" step="0.01" placeholder="למשל 55"></label>
           </div>
           <div class="fields" id="globalBox" hidden>
-            <label class="field"><span>שכר גלובלי לחודש (₪)</span><input type="number" id="leadGlobal" inputmode="decimal" min="0" step="1"></label>
-            <label class="field"><span>איפה הוא בתלוש</span><select id="leadLine"><option value="">קודם העלה את התלוש</option></select></label>
-            <label class="field"><span>ערך שעה לשעות נוספות (₪)</span><input type="number" id="leadHour" inputmode="decimal" min="0" step="0.01"></label>
+            <label class="field"><span>שכר גלובלי לחודש (₪)</span><input type="number" id="leadGlobal" inputmode="decimal" min="0" step="1" placeholder="למשל 9000"></label>
+            <label class="field"><span>ערך שעה לשעות נוספות (₪, לא חובה)</span><input type="number" id="leadHour" inputmode="decimal" min="0" step="0.01" placeholder="אם ריק: הגלובלי חלקי 182"></label>
+            <p class="note" style="grid-column:1/-1">בשכר גלובלי השעות הרגילות כלולות בסכום החודשי. על שעות נוספות, שבת וחג מגיעה התוספת לפי ערך השעה.</p>
           </div>
         </div>
         <p class="note">מה שתקליד כאן נשאר רק במכשיר שלך, ונמחק כשסוגרים את הדף.</p>
@@ -661,6 +662,9 @@ body:has(#sbOpen){padding-bottom:0}
           <span class="note">הקובץ המקורי שקיבלת ממערכת השכר, לא צילום. הוא נקרא רק במכשיר שלך ולא נשלח לשום מקום. תעודת זהות וחשבון בנק לא נקראים.</span>
         </label>
         <p class="err" id="monthWarn" hidden></p>
+        <div id="gLineBox" class="slot" hidden>
+          <label class="field"><span class="sub">באיזו שורה בתלוש מופיע השכר הגלובלי?</span><select id="leadLine"><option value="">קודם העלה את התלוש</option></select></label>
+        </div>
         <div id="xLines" class="slot" hidden>
           <span class="sub">איפה כל תשלום נוסף מופיע בתלוש?</span>
           <div id="xLineRows" class="vars"></div>
@@ -1813,6 +1817,15 @@ function lineOptions(empty){
 function fillLineSelects(){
   const g = document.getElementById('leadLine'), gv = g.value;
   g.innerHTML = currentSlip ? lineOptions('בחר שורה') : '<option value="">קודם העלה את התלוש</option>'; g.value = gv;
+  const glob = roleNow() === 'lead' && document.querySelector('input[name=payType]:checked').value === 'global';
+  if (glob && currentSlip && !g.value){ // ניחוש: השורה בסכום של השכר הגלובלי, או שורה ששמה שכר חודשי/גלובלי. המשתמש רואה ויכול לשנות
+    const L = currentSlip.lines, want = numVal('leadGlobal');
+    let i = want > 0 ? L.findIndex(l => l.amount != null && Math.abs(l.amount - want) < 1) : -1;
+    if (i < 0) i = L.findIndex(l => /גלובל|משכורת|שכר חודשי|חודשי קבוע/.test(l.name));
+    if (i < 0) i = L.findIndex(l => /שכר יסוד|שכר בסיס/.test(l.name));
+    if (i >= 0) g.value = String(i);
+  }
+  document.getElementById('gLineBox').hidden = !(glob && currentSlip);
   renderXLines();
 }
 syncRole();
@@ -1825,7 +1838,11 @@ const wzCard = s => document.querySelector(`.wz[data-step="${s}"]`);
 function stepProblem(s){
   if (s === 'role'){
     if (!document.querySelector('input[name=role]:checked')) return 'בחר את התפקיד שלך.';
-    if (roleNow() === 'lead' && !(numVal('leadRate') > 0)) return 'הקלד את השכר שלך לשעה.';
+    if (roleNow() === 'lead'){
+      const glob = document.querySelector('input[name=payType]:checked').value === 'global';
+      if (glob && !(numVal('leadGlobal') > 0)) return 'הקלד את השכר הגלובלי שלך לחודש.';
+      if (!glob && !(numVal('leadRate') > 0)) return 'הקלד את השכר שלך לשעה.';
+    }
   }
   if (s === 'shifts'){
     if (!document.getElementById('calMonth').value) return 'בחר את החודש.';
@@ -1898,7 +1915,7 @@ function goStep(s, focus = true){
   if (res.dataset.kind === 'video') res.hidden = s !== 'start';
   else if (res.innerHTML) res.innerHTML = '';
   if (s === 'extra'){ wzSync(); renderX(); }
-  if (s === 'file'){ renderXLines(); checkMonth(); }
+  if (s === 'file'){ fillLineSelects(); checkMonth(); }
   if (focus){
     const h = card.querySelector('h2'); if (h) h.focus({preventScroll: true});
     const top = $('pageMain').getBoundingClientRect().top + window.scrollY;
@@ -2046,16 +2063,24 @@ function expectedSlip(sh, PR, ym){
   const isLead = PR.role === 'lead', isGlobal = isLead && PR.payType === 'global';
   const rate = {guard: isLead ? (PR.leadGuardRate > 0 ? PR.leadGuardRate : null) : R.roleRates.guard,
     ramash: isLead ? (PR.leadRamashRate > 0 ? PR.leadRamashRate : null) : R.roleRates.ramash,
-    lead: isLead && !isGlobal && PR.leadRate > 0 ? PR.leadRate : null};
+    lead: isLead ? (isGlobal ? (PR.leadHour > 0 ? PR.leadHour : (PR.leadGlobal > 0 ? r2(PR.leadGlobal / R.globalDivisor) : null)) : (PR.leadRate > 0 ? PR.leadRate : null)) : null};
   const lines = [], missing = [];
   let core = 0, extra = 0, regH = 0;
   if (isGlobal && PR.leadGlobal > 0){ lines.push({name: 'שכר גלובלי', qty: null, rate: null, amount: r2(PR.leadGlobal)}); core += PR.leadGlobal; }
   const kinds = ['guard', 'ramash', 'lead'].map(k => [k, expectedHours(sh, k)]).filter(([, E]) => SLIP_HOURS.some(m => E[m[0]] > 0));
   for (const [k, E] of kinds){
     regH += regularHours(E);
-    if (k === 'lead' && isGlobal) continue; // השעות של ראש צוות גלובלי כלולות בשכר הגלובלי
     const kr = rate[k];
     if (!(kr > 0)){ missing.push(KIND_NAME[k]); continue; }
+    if (k === 'lead' && isGlobal){ // השעות עצמן כלולות בגלובלי. מגיעה רק התוספת: 25%, 50%, 75% או 100% מערך השעה
+      for (const [f, name, m] of SLIP_HOURS){
+        if (!(E[f] > 0) || m === 1) continue;
+        const amount = r2(E[f] * kr * (m - 1));
+        lines.push({name: (kinds.length > 1 ? KIND_NAME[k] + ': ' : '') + 'תוספת ' + name + ` ${Math.round(m * 100)}%`, qty: E[f], rate: r2(kr * (m - 1)), amount});
+        extra += amount;
+      }
+      continue;
+    }
     for (const [f, name, m, isReg] of SLIP_HOURS){
       if (!(E[f] > 0)) continue;
       const amount = r2(E[f] * kr * m);
@@ -2088,7 +2113,7 @@ function slipHtml(X, info){
     .concat(X.money ? [row('כסף נוסף (החזרים ובונוסים)', '', '', fmt(X.money))] : [])
     .concat(X.travel ? [row('נסיעות', '', '', fmt(X.travel))] : []);
   const ded = pts => r2(X.tax(pts) + X.bl + X.pensEe + X.kerenEe);
-  const facts = [['חודש', esc(info.month)], ['תפקיד', esc(info.role)], info.rate ? ['שכר לשעה', fmt(info.rate) + ' ₪'] : null,
+  const facts = [['חודש', esc(info.month)], ['תפקיד', esc(info.role)], info.global ? ['שכר גלובלי', fmt(info.global) + ' ₪'] : info.rate ? ['שכר לשעה', fmt(info.rate) + ' ₪'] : null,
     ['משמרות', fmtH(info.count)], ['שעות', fmtH(info.hours)], ['נקודות זיכוי', `<span data-slip="pts">${fmtH(P0)}</span>`]].filter(Boolean);
   return `<article class="slipform" aria-label="התלוש הצפוי">
     <header class="sf-head"><div><h3 class="sf-title">תלוש שכר צפוי</h3><span class="sf-sub">${esc(info.month)}</span></div>
@@ -2165,7 +2190,7 @@ function shiftsSummary(){
       ${PR.travel ? `<div class="sf-how"><h3>נסיעות</h3>${travelHtml(PR.travel)}</div>` : ''}`;
   el.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:2px"><h2>התלוש הצפוי שלך</h2><p class="note">${S.count} משמרות, ${fmtH(S.hours)} שעות ב${esc(ym ? ymLabel(ym) : '')} · חושב כ${esc(KIND_NAME[PR.role])}</p></div>
-    ${X ? slipHtml(X, {month: ym ? ymLabel(ym) : '', role: KIND_NAME[PR.role], rate, count: S.count, hours: S.hours})
+    ${X ? slipHtml(X, {month: ym ? ymLabel(ym) : '', role: KIND_NAME[PR.role], rate, global: PR.role === 'lead' && PR.payType === 'global' ? PR.leadGlobal : 0, count: S.count, hours: S.hours})
       : `<div class="verdict ok"><span class="big">${S.count} משמרות, ${fmtH(S.hours)} שעות</span><span>אין כללים לחודש הזה, ולכן אין חישוב כסף.</span></div>`}
     <details class="others slip-how"${X ? '' : ' open'}><summary>איך זה חושב: השעות, הכסף הנוסף והנסיעות</summary>${how}</details>`;
   if (X) bindSlipPoints(el, X);
@@ -2175,7 +2200,9 @@ document.getElementById('go').addEventListener('click', () => {
   if (mode === 'shifts') shiftsSummary();
   else {
     if (!currentSlip) return;
-    const problem = monthProblem();
+    fillLineSelects();
+    const glob = roleNow() === 'lead' && document.querySelector('input[name=payType]:checked').value === 'global';
+    const problem = monthProblem() || (glob && !document.getElementById('leadLine').value ? 'בחר באיזו שורה בתלוש מופיע השכר הגלובלי.' : '');
     if (problem){ // לא בודקים ולא רושמים סטטיסטיקה כשהחודשים לא תואמים
       checkMonth(); showError(problem);
       res.innerHTML = '';
@@ -2237,7 +2264,7 @@ const FAQ = (() => {
     {id: 'ramash', q: 'אני רמ"ש. מה ההבדל?', k: ['רמש', 'רמ"ש', 'רמ״ש', '12 שעות', '8 שעות', 'שישי', 'ראש משמרת'],
      a: 'רמ"ש מקבל ' + fmt(R.roleRates.ramash) + ' ₪ לשעה, שכר כולל שסוכם מראש. בוחרים אם המשמרות הן של 12 שעות (06:00-18:00) או של 8, ויש סוג נפרד למשמרת שישי (06:00-14:00). אם עבדת גם כמאבטח, בשלב המשמרות בחר "מילוי ידני" ופתח "עבדת גם כמאבטח?".'},
     {id: 'lead', q: 'אני ראש צוות. איך זה עובד?', k: ['ראש צוות', 'גלובלי', 'שעתי', 'השכר שלי'],
-     a: 'ראש צוות מקליד את השכר שלו לשעה, והבודק מחשב לפיו. מה שמוקלד לא נשמר ולא נשלח לשום מקום. אפשר לסמן גם משמרות של מאבטח או של רמ"ש, ולהוסיף בשלב "כסף נוסף" תשלומים כמו שיחות טלפון או מוניות.'},
+     a: 'ראש צוות בוחר אם השכר שלו שעתי או גלובלי, ומקליד את השכר לשעה או את הסכום החודשי. בגלובלי אפשר להקליד גם ערך שעה לשעות נוספות (אם לא, הבודק מחלק את הגלובלי ב-182), ובשלב התלוש בוחרים באיזו שורה מופיע הגלובלי. מה שמוקלד לא נשמר ולא נשלח לשום מקום. אפשר לסמן גם משמרות של מאבטח או של רמ"ש, ולהוסיף בשלב "כסף נוסף" תשלומים כמו שיחות טלפון או מוניות.'},
     {id: 'havraa', q: 'כמה הבראה מגיעה לי?', k: ['הבראה'],
      a: 'לפי הבודק מגיעים ' + fmt(R.havraaPerHour) + ' ₪ על כל שעת עבודה רגילה, עד ' + R.havraaCapHours + ' שעות בחודש. זה 7 ימי הבראה בשנה, שמגיעים בשלוש השנים הראשונות. מהשנה הרביעית מגיעים 9 ימים (כ-' + fmt(R.havraaPerHour * 9 / 7) + ' ₪ לשעה), ומהשנה ה-11 מגיעים 10 ימים. הבודק בודק לפי 7 ימים, אז עם ותק ארוך כדאי לבדוק בנפרד. בשכר חודשי מותר לשלם את ההבראה פעם בשנה, ביוני עד ספטמבר.',
      src: 'צו ההרחבה בענף השמירה 2014, סעיף 11, כל זכות'},
