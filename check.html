@@ -509,7 +509,7 @@ body:has(#sbOpen){padding-bottom:0}
 .txrow .field{flex:1 1 120px}.txrow .field.wide{flex:2 1 220px}.txrow .del{padding:8px 10px}
 .tx-out .verdict{margin-top:4px}
 /* כפתור ההתחל, המעבר לעולם הכחול, והחלקה אחורה */
-:root{--wzb:linear-gradient(160deg,#1e3a8a 0%,#1d4ed8 55%,#2563eb 100%);--wzb-solid:#1d4ed8;--spring:cubic-bezier(.2,.9,.25,1)}
+:root{--wzb:radial-gradient(85% 70% at 6% 0%,rgb(120 178 255 / .85) 0%,rgb(120 178 255 / 0) 60%),radial-gradient(90% 85% at 100% 100%,rgb(23 62 190 / .9) 0%,rgb(23 62 190 / 0) 65%),linear-gradient(165deg,#2f6fe9 0%,#2b6be8 45%,#2563eb 100%);--wzb-solid:#2b6be8;--spring:cubic-bezier(.2,.9,.25,1)}
 .wz[data-step=start]{display:flex;flex-direction:column;min-height:min(70svh,640px);align-items:center;justify-content:center;text-align:center;gap:22px}
 .wz[data-step=start] .note{max-width:46ch}
 .wz-go1{align-self:center}
@@ -555,6 +555,7 @@ html.wz-blue #result>.slipform{border-color:#0f1f4d}
 .wz-swipe{display:none;font-size:.8rem;opacity:.85}
 @media (pointer:coarse){.wz-swipe.show{display:inline-flex;align-items:center;gap:6px}}
 .role-line{margin:2px 0 0;font-size:1.02rem}
+.pick-when{font:500 .78rem/1 var(--body);opacity:.75;margin-inline-start:4px;white-space:nowrap}
 .role-line b{font-family:var(--display)}
 /* גרפי עוגה */
 .slip-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -617,8 +618,8 @@ html.wz-blue #result>.slipform{border-color:#0f1f4d}
       <section class="card wz" data-step="mode" aria-labelledby="sMode" hidden>
         <h2 id="sMode" tabindex="-1">מה לחשב?</h2>
         <div class="picks">
-          <button type="button" class="pick" data-mode="slip" aria-pressed="false"><b>חישוב תלוש</b><span class="note">יש לי תלוש, ואני רוצה לבדוק אם שולם לי הכל</span></button>
-          <button type="button" class="pick" data-mode="shifts" aria-pressed="false"><b>חישוב משמרות</b><span class="note">כמה אמור להגיע לי לפי המשמרות, בלי תלוש</span></button>
+          <button type="button" class="pick" data-mode="slip" aria-pressed="false"><b>השוואה <small class="pick-when">(אחרי ה-10)</small></b><span class="note">בין תלוש קיים למשמרות בפועל, לבדוק שהכל שולם</span></button>
+          <button type="button" class="pick" data-mode="shifts" aria-pressed="false"><b>חישוב משמרות <small class="pick-when">לפני ה-10</small></b><span class="note">כמה אמור להגיע לי לפי המשמרות, בלי תלוש</span></button>
         </div>
         <div class="wz-nav"><button type="button" class="linkish wz-back">חזור</button></div>
       </section>
@@ -654,7 +655,7 @@ html.wz-blue #result>.slipform{border-color:#0f1f4d}
         <h2 id="s2" tabindex="-1">המשמרות של החודש</h2>
         <div class="mix">
           <label for="calMonth"><b>על איזה חודש?</b></label><input type="month" id="calMonth" required>
-          <span class="note" id="monthNote">בחישוב תלוש: החודש של התלוש.</span>
+          <span class="note" id="monthNote">בהשוואה: החודש של התלוש.</span>
         </div>
         <span class="sub">איך למלא את המשמרות?</span>
         <div class="picks" id="fillPick">
