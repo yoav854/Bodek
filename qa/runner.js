@@ -138,13 +138,14 @@
       document.querySelector('.pick[data-travel="self"]').click(); if (document.getElementById('trBox').hidden) fails.push('מגיע בעצמי לא פתח את הכתובות');
       tnx.click(); if (vis() !== 'travel' || !/חשב נסיעות/.test(why('travel'))) fails.push('נסיעות בלי חישוב לא נחסם');
       document.querySelector('.pick[data-travel="none"]').click(); if (!document.getElementById('trBox').hidden) fails.push('אין נסיעות לא סגר את הכתובות');
-      tnx.click(); if (vis() !== 'file') fails.push('אחרי נסיעות: ' + vis());
+      tnx.click(); if (vis() !== 'tax') fails.push('אחרי נסיעות: ' + vis());
+      document.querySelector('.wz[data-step="tax"] .wz-next').click(); if (vis() !== 'file') fails.push('אחרי מס הכנסה: ' + vis());
       const goB = document.getElementById('go'), fileCard = document.querySelector('.wz[data-step="file"]');
       if (!fileCard.contains(goB) || goB.textContent !== 'חישוב התלוש') fails.push('כפתור החישוב לא בשלב התלוש');
-      document.querySelector('.wz[data-step="file"] .wz-back').click(); if (vis() !== 'travel') fails.push('חזור לא חזר');
-      // חישוב משמרות: בלי שלב תלוש, והכפתור בשלב הנסיעות. בלי רישום סטטיסטיקה
-      goStep('mode'); document.querySelector('.pick[data-mode="shifts"]').click(); goStep('travel');
-      const exCard = document.querySelector('.wz[data-step="travel"]');
+      document.querySelector('.wz[data-step="file"] .wz-back').click(); if (vis() !== 'tax') fails.push('חזור לא חזר');
+      // חישוב משמרות: בלי שלב תלוש, והכפתור בשלב מס הכנסה (האחרון). בלי רישום סטטיסטיקה
+      goStep('mode'); document.querySelector('.pick[data-mode="shifts"]').click(); goStep('tax');
+      const exCard = document.querySelector('.wz[data-step="tax"]');
       if (!exCard.contains(goB) || goB.textContent !== 'חישוב המשמרות' || goB.disabled) fails.push('כפתור חישוב המשמרות');
       const np = posts.length; goB.click(); await new Promise(r => setTimeout(r, 200));
       const rt = document.getElementById('result').innerText;
@@ -205,12 +206,14 @@
       const res = $('result'), netEl = res.querySelector('[data-slip="net"]');
       if (!/נטו צפוי/.test(res.innerText) || !/9,792\.48|9792\.48/.test(res.innerText)) fails.push('הכסף לא מוצג: ' + res.innerText.slice(0, 120));
       const before = netEl && netEl.textContent;
-      const soldier = res.querySelector('.slip-pts input[data-id="soldier"]');
-      if (!soldier) fails.push('אין בחירה של נקודות זיכוי'); else { soldier.checked = true; soldier.dispatchEvent(new Event('change')); }
-      if (!netEl || netEl.textContent === before || netEl.textContent !== fmt(X.net(4.25))) fails.push(`נטו לא התעדכן בסימון: ${before} → ${netEl && netEl.textContent}`);
-      if (res.querySelectorAll('.slip-pts input').length !== 3) fails.push('צריכות להיות 3 נקודות לבחירה');
+      // נקודות הזיכוי מגיעות משלב מס הכנסה: חייל משוחרר, שירות מלא, השתחרר ביוני 2026
+      $('txSoldier').checked = true; $('txSvc').value = '2'; $('txDis').value = '2026-06';
+      shiftsSummary();
+      const res2 = $('result'), net2 = res2.querySelector('[data-slip="net"]');
+      if (!net2 || net2.textContent === before || net2.textContent !== fmt(X.net(4.25))) fails.push(`נטו לא לפי נקודות השלב: ${before} → ${net2 && net2.textContent}`);
+      if (!/חייל\/ת משוחרר\/ת 2/.test(res2.querySelector('.slip-pts').textContent)) fails.push('פירוט הנקודות מתחת לתלוש: ' + res2.querySelector('.slip-pts').textContent);
       // 5ז. התלוש כטופס: כותרת וחותמת "לא תלוש רשמי", בלי שם מעסיק, סכומים שמתיישבים, והדפסה של התלוש בלבד
-      const f = res.querySelector('.slipform'), num = t => parseFloat(String(t).replace(/[^\d.]/g, ''));
+      const f = $('result').querySelector('.slipform'), num = t => parseFloat(String(t).replace(/[^\d.]/g, ''));
       if (!f) fails.push('אין טופס תלוש'); else {
         if (!/תלוש שכר צפוי/.test(f.textContent) || !/לא תלוש רשמי/.test(f.textContent)) fails.push('בטופס חסרים הכותרת או "לא תלוש רשמי"');
         if (/רשף|MED ONE|מד וואן/i.test(f.textContent)) fails.push('שם מעסיק בטופס');
@@ -226,6 +229,7 @@
         window.print = realPrint; dispatchEvent(new Event('afterprint'));
         if (document.getElementById('printSlip') || document.documentElement.classList.contains('ps')) fails.push('אחרי ההדפסה העותק נשאר');
       }
+      $('txSoldier').checked = false; $('txSvc').value = ''; $('txDis').value = '';
       mode = 'slip'; res.innerHTML = ''; ['morning', 'noon', 'night', 'motzash'].forEach(t => setCount(t, 0)); cm.value = cm0;
       fails.length ? bad('מסך', 'חישוב משמרות: כסף', 'גבוה', fails.join('; '), 'לבדוק את expectedSlip() ו-slipHtml()') : ok('מסך', 'חישוב משמרות: ברוטו, ניכויים, נטו, הפקדות, ונקודות זיכוי שמעדכנות את הנטו');
     }
@@ -313,6 +317,54 @@
       if (counts.morning !== 1 || summarize(counterShifts()).count !== 1) fails.push('CSV: ' + JSON.stringify(Object.fromEntries(Object.entries(counts).filter(([, v]) => v))));
       calSel = []; pickFill('man'); SHIFT_TYPES.forEach(t => setCount(t.id, 0)); fillMethod = ''; cm.value = cm0;
       fails.length ? bad('מסך', 'דוח שעות מהמעסיק', 'גבוה', fails.join('; '), 'לבדוק את handleShiftFile(), reportRows(), pdfRows() ו-hebHolidays()') : ok('מסך', 'דוח שעות: Excel ו-PDF, סוג לפי יום ושעה, חגים מהלוח, שורה בלי יציאה, אורך אחר, חודש אחר');
+    }
+
+    // 5י. שלב מס הכנסה: חישוב נקודות הזיכוי לפי מה שסומן, לפי החודש (מקורות: כל זכות, 2026)
+    {
+      const fails = [], $ = id => document.getElementById(id), cm = $('calMonth'), cm0 = cm.value;
+      const reset = () => { document.querySelectorAll('.tx input[type=checkbox]').forEach(c => { c.checked = false; }); $('txKidRows').innerHTML = ''; $('txDegRows').innerHTML = '';
+        ['txSvc', 'txDis', 'txResDays', 'txAliyah'].forEach(id => { $(id).value = ''; }); };
+      const T = ym => taxPoints(ym).total;
+      reset(); cm.value = '2026-11';
+      if (T('2026-11') !== 2.25) fails.push('בסיס ' + T('2026-11'));
+      $('txWoman').checked = true; if (T('2026-11') !== 2.75) fails.push('אישה ' + T('2026-11')); $('txWoman').checked = false;
+      // חייל משוחרר: מהחודש שאחרי השחרור, 36 חודשים
+      $('txSoldier').checked = true; $('txSvc').value = '1'; $('txDis').value = '2026-11';
+      if (T('2026-11') !== 2.25) fails.push('חייל בחודש השחרור'); if (T('2026-12') !== 3.25) fails.push('חייל חודש אחרי');
+      if (T('2029-11') !== 3.25 || T('2029-12') !== 2.25) fails.push('חייל אחרי 36 חודשים: ' + T('2029-11') + '/' + T('2029-12'));
+      $('txDis').value = ''; if (!/חודש השחרור/.test(taxPoints('2026-11').problem)) fails.push('חייל בלי חודש לא נחסם'); $('txSoldier').checked = false;
+      // ילדים: אב לילד בשנת לידה ולילד בן 8 = 2.5 + 1; אם = 2.5 + 2; ילד עם מוגבלות +2; הורה יחיד +1
+      $('txKids').checked = true; const k1 = addKidRow(), k2 = addKidRow(); k1.querySelector('.kYear').value = '2026'; k2.querySelector('.kYear').value = '2018';
+      if (T('2026-11') !== 2.25 + 3.5) fails.push('אב, ילדים ' + T('2026-11'));
+      $('txWoman').checked = true; if (T('2026-11') !== 2.75 + 4.5) fails.push('אם, ילדים ' + T('2026-11'));
+      k2.querySelector('.kDis').checked = true; $('txSingle').checked = true; if (T('2026-11') !== 2.75 + 4.5 + 2 + 1) fails.push('מוגבלות והורה יחיד ' + T('2026-11'));
+      if (T('2027-11') !== 2.75 + 4.5 + 2 + 2 + 1) fails.push('ילד בן שנה בשנה הבאה ' + T('2027-11'));
+      reset();
+      // מילואים: 2026 לפי 2025. 29 ימים 0, 30 = 0.5, 45 = 0.75, 64 = 1.5, 200 = 4. בשנת 2028: 20 ימים = 0.75
+      $('txReserve').checked = true;
+      for (const [d, want] of [[29, 0], [30, 0.5], [45, 0.75], [64, 1.5], [200, 4]]){ $('txResDays').value = String(d); if (T('2026-11') !== 2.25 + want) fails.push(`מילואים ${d} ימים: ${T('2026-11')}`); }
+      $('txResDays').value = '20'; if (T('2028-03') !== 3) fails.push('מילואים 2028: ' + T('2028-03')); if (T('2025-11') !== 2.25) fails.push('מילואים לפני 2026');
+      reset();
+      // עולה: עלה ב-2022 ומעלה: חודש 1 = 1, חודש 13 = 3, חודש 31 = 2, חודש 55 = 0. לפני 2022: חודש 1 = 3
+      $('txOleh').checked = true; $('txAliyah').value = '2025-01';
+      if (T('2025-01') !== 3.25 || T('2026-01') !== 5.25 || T('2027-07') !== 4.25 || T('2029-07') !== 2.25) fails.push('עולה 2025: ' + [T('2025-01'), T('2026-01'), T('2027-07'), T('2029-07')]);
+      $('txAliyah').value = '2021-03'; if (T('2021-03') !== 5.25) fails.push('עולה 2021 ' + T('2021-03'));
+      reset();
+      // תואר ראשון שסיים ב-2025 אחרי 3 שנים: נקודה ב-2026, 2027, 2028. תואר שני שסיים 2025 אחרי שנתיים: חצי ב-2026, 2027
+      $('txDeg').checked = true; const d1 = addDegRow(), d2 = addDegRow();
+      d1.querySelector('.dType').value = 'ba'; d1.querySelector('.dYear').value = '2025'; d1.querySelector('.dLen').value = '3';
+      d2.querySelector('.dType').value = 'ma'; d2.querySelector('.dYear').value = '2025'; d2.querySelector('.dLen').value = '2';
+      if (T('2025-11') !== 2.25 || T('2026-11') !== 3.75 || T('2028-11') !== 3.25 || T('2029-11') !== 2.25) fails.push('תארים ' + [T('2025-11'), T('2026-11'), T('2028-11'), T('2029-11')]);
+      d1.querySelector('.dLen').value = ''; if (!/כמה שנים למדת/.test(taxPoints('2026-11').problem)) fails.push('תואר בלי שנות לימוד לא נחסם');
+      reset();
+      // בבדיקת תלוש: נקודות שחסרות בתלוש מול מה שסומן
+      const sl = JSON.parse(JSON.stringify(window.QA_CASES[0].slip));
+      sl.lines = [{name: 'שכר יסוד', qty: 182, rate: 47, amount: 8554}, {name: 'הבראה', qty: 182, rate: 1.64, amount: 298.48}]; sl.gross = 8852.48; sl.creditPoints = 2.25; sl.deductions = {'מס הכנסה': 300};
+      const c1 = check(sl, {morning: 23}, {profile: {role: 'guard', vars: [], points: 4.25, pointsParts: [['תושב/ת ישראל', 2.25], ['חייל/ת משוחרר/ת', 2]]}}).checks.find(c => c.title === 'נקודות זיכוי');
+      if (!c1 || c1.status !== 'info' || !/חסרות 2 נקודות/.test(c1.why) || !/טופס 101/.test(c1.why)) fails.push('כרטיס נקודות חסרות: ' + (c1 && c1.why));
+      if (check(sl, {morning: 23}, {profile: {role: 'guard', vars: []}}).checks.some(c => c.title === 'נקודות זיכוי')) fails.push('כרטיס נקודות בלי סימון');
+      cm.value = cm0;
+      fails.length ? bad('חישוב', 'נקודות זיכוי', 'גבוה', fails.join('; '), 'לבדוק את taxPoints(), reservePts(), olehPts(), degPts() והכרטיס בבדיקה') : ok('חישוב', 'נקודות זיכוי: בסיס, אישה, חייל, ילדים, מוגבלות, הורה יחיד, מילואים, עולה, תארים, והשוואה לתלוש');
     }
 
     // 5ב. חג = שבת ביומן: ערב חג בצהריים 1+7, הלילה שבו החג נכנס 8, ביום החג 8, מוצאי חג 5

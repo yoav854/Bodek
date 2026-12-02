@@ -495,6 +495,18 @@ body:has(#sbOpen){padding-bottom:0}
   #printSlip .sf-sum{grid-template-columns:1fr 1fr 1.3fr}
   #printSlip .sf-sum .sf-net{grid-column:auto;border-inline-start:1px solid var(--line)}
 }
+/* שלב מס הכנסה */
+.tx{display:flex;flex-direction:column;gap:8px}
+.tx-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;font-weight:500}
+.tx-item input{width:18px;height:18px;accent-color:var(--accent)}
+.tx-fixed{grid-template-columns:minmax(0,1fr) auto;background:var(--accent-soft);cursor:default}
+.tx-item b{font-family:var(--display);color:var(--accent);white-space:nowrap;font-size:.88rem}
+.tx-item:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.tx-more{padding:2px 14px 10px;display:flex;flex-direction:column;gap:10px}
+.tx-more.fields{flex-direction:row;flex-wrap:wrap}
+.txrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.txrow .field{flex:1 1 120px}.txrow .field.wide{flex:2 1 220px}.txrow .del{padding:8px 10px}
+.tx-out .verdict{margin-top:4px}
 </style>
 <script>try{if(sessionStorage.getItem("bodekFlood")){document.documentElement.className+=" fl-in";setTimeout(function(){document.documentElement.classList.remove("fl-in")},2500)}}catch(e){}</script>
 </head>
@@ -647,6 +659,52 @@ body:has(#sbOpen){padding-bottom:0}
           <p class="note">הכתובות נשלחות רק לשירות המפות של OpenStreetMap, כדי למצוא את המרחק. הן לא נשמרות אצלנו ולא נשלחות לשום מקום אחר.</p>
           <div id="trOut" aria-live="polite"></div>
         </div>
+        <p class="err wz-why" role="alert" hidden></p>
+        <div class="wz-nav"><button type="button" class="linkish wz-back">חזור</button><button type="button" class="primary wz-next">המשך</button></div>
+      </section>
+
+      <section class="card wz" data-step="tax" aria-labelledby="sTax" hidden>
+        <h2 id="sTax" tabindex="-1">מס הכנסה: נקודות זיכוי</h2>
+        <p class="note">כל נקודת זיכוי מורידה <b id="txPointVal">242</b> ₪ בחודש מהמס. סמן את כל מה שנכון לגביך, כמו בטופס 101 אצל המעסיק. מה שתסמן נשאר רק במכשיר שלך.</p>
+        <div class="tx">
+          <div class="tx-item tx-fixed"><span>תושב/ת ישראל</span><b>2.25 נקודות</b></div>
+          <label class="tx-item"><input type="checkbox" id="txWoman"><span>אני אישה</span><b>0.5</b></label>
+
+          <label class="tx-item"><input type="checkbox" id="txSoldier" data-open="txSoldierBox"><span>השתחררתי מצה"ל או משירות לאומי בשלוש השנים האחרונות</span><b>1 או 2</b></label>
+          <div class="tx-more fields" id="txSoldierBox" hidden>
+            <label class="field wide" style="flex:2 1 280px"><span>כמה זמן שירתת?</span><select id="txSvc"><option value="">בחר</option><option value="2">מלא (גבר 23+ ח׳, אישה 22+, לאומי 24)</option><option value="1">חלקי (12 חודשים+, או שחרור רפואי)</option></select></label>
+            <label class="field"><span>חודש השחרור</span><input type="month" id="txDis"></label>
+          </div>
+
+          <label class="tx-item"><input type="checkbox" id="txKids" data-open="txKidsBox"><span>יש לי ילדים עד גיל 18</span><b>לפי הגיל</b></label>
+          <div class="tx-more" id="txKidsBox" hidden>
+            <div id="txKidRows" class="vars"></div>
+            <button type="button" class="linkish" id="txAddKid">+ הוסף ילד</button>
+            <label class="tr-rail" id="txCustodyRow"><input type="checkbox" id="txCustody"> הילדים בחזקתי, או שאני מקבל את קצבת הילדים</label>
+            <label class="tr-rail"><input type="checkbox" id="txSingle"> אני הורה יחיד (ההורה השני נפטר או לא רשום): עוד נקודה</label>
+          </div>
+
+          <label class="tx-item"><input type="checkbox" id="txReserve" data-open="txReserveBox"><span>שירתי במילואים כלוחם/ת בשנה שעברה</span><b>0.5 עד 4</b></label>
+          <div class="tx-more fields" id="txReserveBox" hidden>
+            <label class="field"><span>כמה ימי מילואים בשנה שעברה?</span><input type="number" id="txResDays" inputmode="numeric" min="0" max="366" step="1"></label>
+          </div>
+
+          <label class="tx-item"><input type="checkbox" id="txOleh" data-open="txOlehBox"><span>אני עולה חדש/ה</span><b>1 עד 3</b></label>
+          <div class="tx-more fields" id="txOlehBox" hidden>
+            <label class="field"><span>החודש שבו קיבלת תעודת עולה</span><input type="month" id="txAliyah"></label>
+          </div>
+
+          <label class="tx-item"><input type="checkbox" id="txDeg" data-open="txDegBox"><span>סיימתי תואר אקדמי או לימודי מקצוע</span><b>0.5 או 1</b></label>
+          <div class="tx-more" id="txDegBox" hidden>
+            <div id="txDegRows" class="vars"></div>
+            <button type="button" class="linkish" id="txAddDeg">+ הוסף תואר</button>
+          </div>
+
+          <label class="tx-item"><input type="checkbox" id="txAlimony"><span>נישאתי מחדש, ואני או בן/בת הזוג משלמים מזונות לבן/בת זוג לשעבר</span><b>1</b></label>
+          <label class="tx-item"><input type="checkbox" id="txSpouse"><span>אני מפרנס/ת את בן/בת הזוג, ואחד מאיתנו בגיל פרישה, עיוור או עם נכות של 90%</span><b>1</b></label>
+        </div>
+        <div id="txOut" class="tx-out" aria-live="polite"></div>
+        <p class="note">לא כלולים כאן: הנחה ליישובים מזכים (אחוז מההכנסה, לא נקודות), ובוגר עם מוגבלות מגיל 18. לפי כל זכות ופקודת מס הכנסה, שנת 2026.</p>
         <p class="err wz-why" role="alert" hidden></p>
         <div class="wz-nav"><button type="button" class="linkish wz-back">חזור</button><button type="button" class="primary wz-next">המשך</button></div>
       </section>
@@ -1264,7 +1322,7 @@ function check(slip, shifts, opts = {}){
     else if (Math.abs(diff) <= R.tolerance){ status = 'ok'; why = how + ' זה תואם.'; }
     else if (diff > 0){ status = 'info'; why = how + ` נוכו ${fmt(diff)} ₪ יותר. ייתכן שהמעסיק מחשב לפי ממוצע של כל השנה, או שחסרות נקודות בטופס 101.` + back; }
     else { status = 'info'; why = how + ` נוכו ${fmt(-diff)} ₪ פחות. ייתכן שהמעסיק מחשב לפי ממוצע של כל השנה. אם יש לך עבודה נוספת, ייתכן שתחויב בהפרש אחרי סוף השנה.`; }
-    if (pts === R.basePoints && (exp > 0 || taxPaid > 0)) why += ` טיפ: בתלוש רשומות רק ${fmtH(R.basePoints)} נקודות, נקודות הבסיס. מי שהשתחרר מצה"ל בשלוש השנים האחרונות, או עשה 30 ימי מילואים ומעלה כלוחם בשנה שעברה, זכאי לעוד נקודות (כל נקודה ${fmt0(R.creditPoint)} ₪ בחודש). מעדכנים בטופס 101 אצל המעסיק.`;
+    if (PR.points == null && pts === R.basePoints && (exp > 0 || taxPaid > 0)) why += ` טיפ: בתלוש רשומות רק ${fmtH(R.basePoints)} נקודות, נקודות הבסיס. מי שהשתחרר מצה"ל בשלוש השנים האחרונות, או עשה 30 ימי מילואים ומעלה כלוחם בשנה שעברה, זכאי לעוד נקודות (כל נקודה ${fmt0(R.creditPoint)} ₪ בחודש). מעדכנים בטופס 101 אצל המעסיק.`;
     if (og){
       const total = gross + og;
       const combined = expectedTax(total, secondary ? R.basePoints : pts, pensEe, R);
@@ -1276,6 +1334,16 @@ function check(slip, shifts, opts = {}){
       why += secondary ? ' (ההנחה: בעבודה השנייה יש לך 2.25 נקודות.)' : ' (ההנחה: בעבודה הנוספת נוכה 47%, כי אין תיאום. אם כבר עשית תיאום, הסכום נמוך יותר.)';
     }
     add(status, 'מס הכנסה', why, 0, null, jobForm);
+    // נקודות הזיכוי בתלוש מול מה שסומן בשלב מס הכנסה
+    if (PR.points > 0 && !secondary && Math.abs(PR.points - pts) > 0.01){
+      const list = (PR.pointsParts || []).map(x => `${x[0]} ${fmtH(x[1])}`).join(', ');
+      if (PR.points > pts){
+        const over = r2(expectedTax(gross, pts, pensEe, R) - expectedTax(gross, PR.points, pensEe, R));
+        add('info', 'נקודות זיכוי', `בתלוש רשומות ${fmtH(pts)} נקודות, ולפי מה שסימנת מגיעות לך ${fmtH(PR.points)} (${list}). חסרות ${fmtH(r2(PR.points - pts))} נקודות` +
+          (over > 0 ? `, ובחודש הזה זה ${fmt(over)} ₪ מס שנוכה ביתר.` : `. בחודש הזה זה לא משנה את המס, כי הוא נמוך ממילא.`) +
+          ' מעדכנים טופס 101 אצל המעסיק (עם אישור, למשל תעודת שחרור או תעודת לידה), ועל חודשים שעברו מגישים בקשה להחזר מס אחרי סוף השנה.');
+      } else add('info', 'נקודות זיכוי', `בתלוש רשומות ${fmtH(pts)} נקודות, יותר ממה שסימנת (${fmtH(PR.points)}: ${list}). אולי שכחת לסמן משהו בשלב מס הכנסה. אם בתלוש יש נקודות שלא מגיעות לך, ייתכן חיוב במס אחרי סוף השנה.`);
+    }
   }
 
   // 10. ביטוח לאומי ובריאות
@@ -1793,6 +1861,7 @@ function getProfile(){
     leadLine: document.getElementById('leadLine').value,
     vars: xRows().filter(r => r.ok && !r.why.work).map(r => ({name: r.why.label, unit: r.rate, qty: r.hours, line: r.line === 'auto' ? '' : r.line})),
     travel: travelMode === 'self' && travelEst ? travelEst : null,
+    ...(() => { const T = taxPoints(document.getElementById('calMonth').value); return {points: T.total, pointsParts: T.parts}; })(),
   };
 }
 // הדרגה קובעת אילו מונים למעלה: רמ"ש רואה קודם את משמרות הרמ"ש, ומשמרות כמאבטח מתחת ל"עבדת גם כמאבטח?"
@@ -2019,8 +2088,8 @@ syncRole();
 /* ===================== שלבים: מסך אחד בכל פעם, ואי אפשר להמשיך בלי למלא (החלטה 53) =====================
    התחל, מה לחשב (תלוש או משמרות), תפקיד, חודש ומשמרות (יומן או + ו-−), כסף נוסף, התלוש (רק בחישוב תלוש), ואז החישוב */
 let mode = 'slip', fillMethod = '', stepNow = 'start';
-const STEP_NAME = {mode: 'מה לחשב', role: 'התפקיד', shifts: 'המשמרות', extra: 'כסף נוסף', travel: 'נסיעות', file: 'התלוש'};
-const stepsFor = () => mode === 'slip' ? ['start', 'mode', 'role', 'shifts', 'extra', 'travel', 'file'] : ['start', 'mode', 'role', 'shifts', 'extra', 'travel'];
+const STEP_NAME = {mode: 'מה לחשב', role: 'התפקיד', shifts: 'המשמרות', extra: 'כסף נוסף', travel: 'נסיעות', tax: 'מס הכנסה', file: 'התלוש'};
+const stepsFor = () => mode === 'slip' ? ['start', 'mode', 'role', 'shifts', 'extra', 'travel', 'tax', 'file'] : ['start', 'mode', 'role', 'shifts', 'extra', 'travel', 'tax'];
 const wzCard = s => document.querySelector(`.wz[data-step="${s}"]`);
 function stepProblem(s){
   if (s === 'role'){
@@ -2041,8 +2110,136 @@ function stepProblem(s){
     if (!travelMode) return 'בחר אם אתה מגיע בעצמי, או שאין לך נסיעות.';
     if (travelMode === 'self' && (!travelEst || travelKey !== trKey())) return 'מלא כתובת מגורים, כתובת עבודה וגיל, ולחץ "חשב נסיעות".';
   }
+  if (s === 'tax') return taxPoints(document.getElementById('calMonth').value).problem;
   return '';
 }
+/* ===================== שלב מס הכנסה: נקודות זיכוי =====================
+   המשתמש מסמן מה נכון לגביו, והאתר מחשב כמה נקודות מגיעות לו בחודש שנבחר (שנת המס = השנה של החודש).
+   מקורות: פקודת מס הכנסה, לפי הדפים של כל זכות (עודכנו ל-2026). שווי הנקודה מ-RULESETS (creditPoint).
+   ילדים: הטור של האם (או ההורה שהילדים בחזקתו / שמקבל את הקצבה) והטור של האב, לפי הגיל בשנת המס */
+const KID_PTS = {mother: [2.5, 4.5, 4.5, 3.5, 2.5, 2.5, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0.5], father: [2.5, 4.5, 4.5, 3.5, 2.5, 2.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0]};
+const DEG_TYPES = [['ba', 'תואר ראשון'], ['ma', 'תואר שני'], ['pro', 'לימודי מקצוע (הנדסאי, טכנאי, תעודת הוראה)'], ['phd', 'דוקטורט במסלול ישיר'], ['med', 'רפואה או רפואת שיניים']];
+const ymNum = ym => { const [y, m] = String(ym || '').split('-').map(Number); return y > 1900 && m >= 1 && m <= 12 ? y * 12 + m : null; };
+// מילואים כלוחם (סעיף 39ב, מ-2026): לפי ימי השירות בשנה הקודמת. מ-2026: 30 ימים = 0.5, 40 = 0.75, 50 = 1, ועוד 0.25 לכל 5 ימים, עד 4.
+// משנת המס 2028: מ-20 ימים = 0.75, ועוד 0.25 לכל 5 ימים, עד 4
+function reservePts(days, Y){
+  if (!(days > 0) || Y < 2026) return 0;
+  if (Y >= 2028) return days < 20 ? 0 : Math.min(4, 0.75 + 0.25 * Math.floor((days - 20) / 5));
+  return days < 30 ? 0 : days < 40 ? 0.5 : days < 50 ? 0.75 : Math.min(4, 1 + 0.25 * Math.floor((days - 50) / 5));
+}
+// עולה חדש: לפי מספר החודש מאז תעודת העולה. עלו מ-2022: 1, 3, 2, 1 (54 חודשים). עלו לפני 2022: 3, 2, 1 (42 חודשים)
+function olehPts(n, aliyahYear){
+  if (!(n >= 1)) return 0;
+  if (aliyahYear >= 2022) return n <= 12 ? 1 : n <= 30 ? 3 : n <= 42 ? 2 : n <= 54 ? 1 : 0;
+  return n <= 18 ? 3 : n <= 30 ? 2 : n <= 42 ? 1 : 0;
+}
+// תואר או לימודי מקצוע: מי שסיים מ-2023 מקבל לכמה שנים לפי שנות הלימוד. מי שסיים ב-2014 עד 2022: שנה אחת, בשנה שאחרי הסיום
+function degPts(type, F, S, Y){
+  if (!(F > 2000) || Y <= F) return 0;
+  const k = Y - F; // 1 = השנה שאחרי הסיום
+  if (F >= 2023){
+    if (type === 'ba' || type === 'pro') return k <= Math.min(S || 0, 3) ? 1 : 0;
+    if (type === 'ma') return k <= Math.min(S || 0, 2) ? 0.5 : 0;
+    if (type === 'phd') return k <= 2 ? 0.5 : 0;
+    if (type === 'med') return k <= 3 ? 1 : k <= 5 ? 0.5 : 0;
+  }
+  if (F >= 2014){
+    if (type === 'med') return k === 1 ? 1 : k === 2 ? 0.5 : 0;
+    if (type === 'pro' && F < 2018) return 0;
+    if (k === 1) return type === 'ba' || type === 'pro' ? 1 : 0.5;
+  }
+  return 0;
+}
+const txOn = id => document.getElementById(id).checked;
+function addKidRow(){
+  const row = document.createElement('div'); row.className = 'txrow';
+  row.innerHTML = `<label class="field"><span>שנת לידה</span><input type="number" class="kYear" inputmode="numeric" min="1990" max="2100" step="1" placeholder="למשל 2021"></label>
+    <label class="tr-rail"><input type="checkbox" class="kDis"> עם מוגבלות (גמלת ילד נכה, חינוך מיוחד ועוד)</label>
+    <button type="button" class="del" aria-label="מחק את הילד">✕</button>`;
+  row.querySelector('.del').addEventListener('click', () => { row.remove(); renderTax(); });
+  row.querySelectorAll('input').forEach(i => i.addEventListener('input', renderTax));
+  document.getElementById('txKidRows').appendChild(row); renderTax();
+  return row;
+}
+function addDegRow(){
+  const row = document.createElement('div'); row.className = 'txrow';
+  row.innerHTML = `<label class="field wide"><span>מה סיימת</span><select class="dType"><option value="">בחר</option>${DEG_TYPES.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select></label>
+    <label class="field"><span>שנת הסיום</span><input type="number" class="dYear" inputmode="numeric" min="1990" max="2100" step="1"></label>
+    <label class="field"><span>כמה שנים למדת</span><input type="number" class="dLen" inputmode="numeric" min="1" max="10" step="1"></label>
+    <button type="button" class="del" aria-label="מחק את התואר">✕</button>`;
+  row.querySelector('.del').addEventListener('click', () => { row.remove(); renderTax(); });
+  row.querySelectorAll('input,select').forEach(i => i.addEventListener('input', renderTax));
+  document.getElementById('txDegRows').appendChild(row); renderTax();
+  return row;
+}
+// הנקודות לחודש: {total, parts: [[שם, נקודות]], zero: [מה שסומן ולא מגיע החודש], problem}
+function taxPoints(ym){
+  const $ = id => document.getElementById(id), N = ymNum(ym), Y = N ? Math.floor((N - 1) / 12) : new Date().getFullYear();
+  const R = rulesFor(ym || '1900-01') || RULESETS[RULESETS.length - 1];
+  const parts = [['תושב/ת ישראל', R.basePoints]], zero = []; let problem = '';
+  const add = (name, p, why) => { if (p > 0) parts.push([name, p]); else zero.push(name + (why ? ` (${why})` : '')); };
+  if (txOn('txWoman')) parts.push(['אישה', 0.5]);
+  if (txOn('txSoldier')){
+    const svc = Number($('txSvc').value), d = ymNum($('txDis').value);
+    if (!svc || !d) problem = problem || 'בחייל משוחרר: בחר כמה זמן שירתת, ואת חודש השחרור.';
+    else { const n = N - d; add('חייל/ת משוחרר/ת', n >= 1 && n <= 36 ? svc : 0, n < 1 ? 'מתחיל בחודש שאחרי השחרור' : 'עברו 36 חודשים מהשחרור'); }
+  }
+  if (txOn('txKids')){
+    const kids = [...document.querySelectorAll('#txKidRows .txrow')];
+    if (!kids.length) problem = problem || 'הוסף את הילדים שלך (שנת לידה), או בטל את הסימון.';
+    const col = txOn('txWoman') || txOn('txCustody') ? 'mother' : 'father';
+    let kp = 0, dis = 0, minor = 0;
+    for (const k of kids){
+      const by = Number(k.querySelector('.kYear').value);
+      if (!(by > 1990)) { problem = problem || 'לכל ילד צריך שנת לידה.'; continue; }
+      const age = Y - by;
+      if (age >= 0 && age <= 18){ kp += KID_PTS[col][age]; if (age < 18) minor++; if (k.querySelector('.kDis').checked) dis += 2; }
+    }
+    add(`ילדים (${kids.length})`, kp, 'לפי הגיל בשנת המס');
+    if (dis) parts.push(['ילד עם מוגבלות', dis]);
+    if (txOn('txSingle')) add('הורה יחיד', minor ? 1 : 0, 'רק עם ילד עד גיל 18');
+  }
+  if (txOn('txReserve')){
+    const days = Number($('txResDays').value);
+    if (!(days >= 0) || $('txResDays').value === '') problem = problem || 'הקלד כמה ימי מילואים עשית בשנה שעברה.';
+    else add('מילואים כלוחם/ת', reservePts(days, Y), Y < 2026 ? 'רק משנת המס 2026' : `${days} ימים בשנה שעברה זה פחות מהמינימום`);
+  }
+  if (txOn('txOleh')){
+    const a = ymNum($('txAliyah').value);
+    if (!a) problem = problem || 'בחר את החודש שבו קיבלת תעודת עולה.';
+    else add('עולה חדש/ה', olehPts(N - a + 1, Math.floor((a - 1) / 12)), 'עברה תקופת ההטבה');
+  }
+  if (txOn('txDeg')){
+    const rows = [...document.querySelectorAll('#txDegRows .txrow')];
+    if (!rows.length) problem = problem || 'הוסף את התואר או הלימודים, או בטל את הסימון.';
+    for (const r of rows){
+      const t = r.querySelector('.dType').value, F = Number(r.querySelector('.dYear').value), S = Number(r.querySelector('.dLen').value);
+      const needLen = F >= 2023 && (t === 'ba' || t === 'ma' || t === 'pro');
+      if (!t || !(F > 1990) || (needLen && !(S >= 1))) { problem = problem || 'בכל תואר: מה סיימת, שנת הסיום, וכמה שנים למדת.'; continue; }
+      const name = DEG_TYPES.find(x => x[0] === t)[1].replace(/ \(.*\)$/, '');
+      add(name, degPts(t, F, S, Y), F < 2023 && Y - F === 2 ? 'אם בחרת לקבל את הנקודה בשנה השנייה אחרי הסיום, היא מגיעה עכשיו' : 'לא בשנת המס הזו');
+    }
+  }
+  if (txOn('txAlimony')) parts.push(['מזונות לבן/בת זוג לשעבר', 1]);
+  if (txOn('txSpouse')) parts.push(['מפרנס/ת בן/בת זוג', 1]);
+  const total = Math.round(parts.reduce((a, p) => a + p[1], 0) * 100) / 100;
+  return {total, parts, zero, problem, value: R.creditPoint};
+}
+function renderTax(){
+  const $ = id => document.getElementById(id), T = taxPoints($('calMonth').value);
+  $('txCustodyRow').hidden = txOn('txWoman');
+  document.querySelectorAll('.tx input[data-open]').forEach(c => { $(c.dataset.open).hidden = !c.checked; });
+  $('txPointVal').textContent = fmt0(T.value);
+  $('txOut').innerHTML = `<div class="verdict ok"><span class="big">${fmtH(T.total)} נקודות זיכוי</span><span>${T.parts.map(p => `${esc(p[0])} ${fmtH(p[1])}`).join(' · ')}. שווי בחודש: עד ${fmt(r2(T.total * T.value))} ₪ פחות מס (לא יותר מהמס עצמו).</span>` +
+    (T.zero.length ? `<span>לא מגיע בחודש הזה: ${T.zero.map(esc).join(' · ')}.</span>` : '') + '</div>';
+  return T;
+}
+document.querySelectorAll('.tx input, .tx select').forEach(el => el.addEventListener('input', renderTax));
+document.querySelectorAll('.tx input[type=checkbox]').forEach(el => el.addEventListener('change', renderTax));
+document.getElementById('txKids').addEventListener('change', e => { if (e.target.checked && !document.querySelector('#txKidRows .txrow')) addKidRow(); });
+document.getElementById('txDeg').addEventListener('change', e => { if (e.target.checked && !document.querySelector('#txDegRows .txrow')) addDegRow(); });
+document.getElementById('txAddKid').addEventListener('click', addKidRow);
+document.getElementById('txAddDeg').addEventListener('click', addDegRow);
 /* ===================== שלב הנסיעות: כתובת וגיל, ומה צפוי בתלוש (travel.js) ===================== */
 const trVal = id => document.getElementById(id).value.trim();
 // החישוב תקף רק לכתובות, לגיל ולמספר המשמרות שהיו כשלחצו "חשב"
@@ -2102,6 +2299,7 @@ function goStep(s, focus = true){
   if (res.dataset.kind === 'video') res.hidden = s !== 'start';
   else if (res.innerHTML) res.innerHTML = '';
   if (s === 'extra'){ wzSync(); renderX(); }
+  if (s === 'tax') renderTax();
   if (s === 'file'){ fillLineSelects(); checkMonth(); }
   if (focus){
     const h = card.querySelector('h2'); if (h) h.focus({preventScroll: true});
@@ -2242,7 +2440,6 @@ async function recordStats(slip, res){
    אותם כללים שהבדיקה משווה אליהם תלוש (RULESETS): כל סוג שעה בתעריף שלו, הבראה על השעות הרגילות, כסף נוסף ונסיעות.
    ניכויים: ביטוח לאומי ובריאות, מס הכנסה לפי נקודות הזיכוי שנבחרו, פנסיה וקרן השתלמות. דמי טיפול לא מנוכים (תלויים בארגון העובדים).
    "בסיס" (פיצויים 8.33%) = השעות הרגילות ב-100% והבראה. "תוספות" (פיצויים 6%) = שעות נוספות כולן, ותוספת השבת */
-const EXTRA_POINTS = [['soldier', 'חייל/ת משוחרר/ת (עד 3 שנים מהשחרור)', 2], ['reserve', 'לוחם/ת מילואים (30 ימים ומעלה בשנה שעברה)', 4], ['degree', 'תואר אקדמי (בשנה שאחרי הסיום)', 1]];
 const SLIP_HOURS = [['h100', 'שעות רגילות', 1, 1], ['r', 'שעות רמ"ש', 1, 1], ['sh150', 'שעות בשבת ובחג', 1.5, 1], ['h125', 'שעות נוספות', 1.25, 0], ['h150', 'שעות נוספות', 1.5, 0], ['sh175', 'שעות נוספות בשבת', 1.75, 0], ['sh200', 'שעות נוספות בשבת', 2, 0]];
 function expectedSlip(sh, PR, ym){
   const R = rulesFor(ym || '1900-01');
@@ -2292,7 +2489,7 @@ function expectedSlip(sh, PR, ym){
 /* התלוש הצפוי כטופס של תלוש (הסקיל payroll-demo): כותרת, נתוני העובד, תשלומים, ניכויי חובה וקופות, נטו, והפרשות המעסיק.
    בלי שם מעסיק ובלי לוגו, ועם "הערכה, לא תלוש רשמי", כדי שלא יוצג כתלוש אמיתי */
 function slipHtml(X, info){
-  const R = X.R, p = x => String(Math.round(x * 10000) / 100) + '%', P0 = R.basePoints;
+  const R = X.R, p = x => String(Math.round(x * 10000) / 100) + '%', P0 = info.points > 0 ? info.points : R.basePoints;
   const row = (a, b, c, d, attr = '') => `<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td><td class="n"${attr}>${d}</td></tr>`;
   const row2 = (a, d, attr = '') => `<tr><td>${a}</td><td class="n"${attr}>${d}</td></tr>`;
   const pays = X.lines.map(l => row(esc(l.name), l.qty != null ? fmtH(l.qty) : '', l.rate != null ? fmt(l.rate) : '', fmt(l.amount)))
@@ -2324,10 +2521,7 @@ function slipHtml(X, info){
   </article>
   <div class="slip-tools">
     <button type="button" class="btn slip-print">הדפס או שמור PDF</button>
-    <div class="slip-pts"><h3>נקודות זיכוי (אפשר לסמן כמה)</h3>
-      <p class="note">סמן את מה שרשום בטופס 101 אצל המעסיק. המס והנטו בתלוש מתעדכנים מיד. תושב/ת ישראל (${fmtH(P0)}) נכלל תמיד.</p>
-      ${EXTRA_POINTS.map(([id, name, n]) => `<label class="tr-rail"><input type="checkbox" data-pts="${n}" data-id="${id}"> ${esc(name)}: ${fmtH(n)} נקודות (${fmt(n * R.creditPoint)} ₪ בחודש)</label>`).join('')}
-    </div>
+    <p class="note slip-pts">נקודות זיכוי: ${(info.parts || [['תושב/ת ישראל', P0]]).map(x => `${esc(x[0])} ${fmtH(x[1])}`).join(' · ')}. לשינוי: חזור לשלב "מס הכנסה".</p>
   </div>`;
 }
 // סימון נקודות זיכוי: המס, סך הניכויים והנטו מחושבים מחדש
@@ -2377,7 +2571,7 @@ function shiftsSummary(){
       ${PR.travel ? `<div class="sf-how"><h3>נסיעות</h3>${travelHtml(PR.travel)}</div>` : ''}`;
   el.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:2px"><h2>התלוש הצפוי שלך</h2><p class="note">${S.count} משמרות, ${fmtH(S.hours)} שעות ב${esc(ym ? ymLabel(ym) : '')} · חושב כ${esc(KIND_NAME[PR.role])}</p></div>
-    ${X ? slipHtml(X, {month: ym ? ymLabel(ym) : '', role: KIND_NAME[PR.role], rate, global: PR.role === 'lead' && PR.payType === 'global' ? PR.leadGlobal : 0, count: S.count, hours: S.hours})
+    ${X ? slipHtml(X, {month: ym ? ymLabel(ym) : '', role: KIND_NAME[PR.role], rate, points: PR.points, parts: PR.pointsParts, global: PR.role === 'lead' && PR.payType === 'global' ? PR.leadGlobal : 0, count: S.count, hours: S.hours})
       : `<div class="verdict ok"><span class="big">${S.count} משמרות, ${fmtH(S.hours)} שעות</span><span>אין כללים לחודש הזה, ולכן אין חישוב כסף.</span></div>`}
     <details class="others slip-how"${X ? '' : ' open'}><summary>איך זה חושב: השעות, הכסף הנוסף והנסיעות</summary>${how}</details>`;
   if (X) bindSlipPoints(el, X);
@@ -2450,6 +2644,8 @@ const FAQ = (() => {
      src: 'היתר העבודה בשעות נוספות בענף השמירה, חוק שעות עבודה ומנוחה, כל זכות'},
     {id: 'ramash', q: 'אני רמ"ש. מה ההבדל?', k: ['רמש', 'רמ"ש', 'רמ״ש', '12 שעות', '8 שעות', 'שישי', 'ראש משמרת'],
      a: 'רמ"ש מקבל ' + fmt(R.roleRates.ramash) + ' ₪ לשעה, שכר כולל שסוכם מראש. בוחרים אם המשמרות הן של 12 שעות (06:00-18:00) או של 8, ויש סוג נפרד למשמרת שישי (06:00-14:00). אם עבדת גם כמאבטח, בשלב המשמרות בחר "מילוי ידני" ופתח "עבדת גם כמאבטח?".'},
+    {id: 'points', q: 'מה זה נקודות זיכוי ואיך יודעים כמה מגיע לי?', k: ['נקודות זיכוי', 'נקודת זיכוי', 'טופס 101', 'מס הכנסה', 'חייל משוחרר', 'מילואים', 'תואר', 'עולה'],
+     a: 'כל נקודת זיכוי מורידה מהמס 242 ₪ בחודש (2026). לכל תושב מגיעות 2.25, ולאישה עוד חצי. בשלב "מס הכנסה" מסמנים מה נכון לגביך: שחרור מצה"ל בשלוש השנים האחרונות, ילדים, הורה יחיד, מילואים כלוחם בשנה שעברה, עלייה, תואר או לימודי מקצוע, מזונות ובן/בת זוג שאתה מפרנס. האתר מחשב כמה מגיע לך בחודש הזה ומשווה לתלוש. נקודות שחסרות בתלוש מוסיפים דרך טופס 101 אצל המעסיק.'},
     {id: 'report', q: 'אפשר למלא משמרות מדוח השעות של המעסיק?', k: ['דוח שעות', 'דוח משמרות', 'אקסל', 'excel', 'קובץ', 'דוח נוכחות', 'שעון נוכחות'],
      a: 'כן. בשלב המשמרות בוחרים "מדוח השעות" ומעלים את הקובץ שקיבלת מהמעסיק (Excel מסוג xlsx, או PDF שאפשר לסמן בו טקסט). כל שורה הופכת למשמרת לפי התאריך ושעת הכניסה: בוקר, צהריים, לילה, שישי, שבת או חג (החגים לפי הלוח העברי). משמרת בלי שעת יציאה לא נספרת עד שמסמנים אותה, ומשמרת ארוכה או קצרה נספרת לפי השעות בדוח. הקובץ נקרא רק במכשיר שלך ולא נשלח לשום מקום.'},
     {id: 'lead', q: 'אני ראש צוות. איך זה עובד?', k: ['ראש צוות', 'גלובלי', 'שעתי', 'השכר שלי'],
