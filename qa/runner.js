@@ -304,6 +304,13 @@
       // חגים מהלוח העברי: ראש השנה, יום כיפור, ויום העצמאות 2027 (ה' באייר ביום רביעי)
       const h26 = hebHolidays('2026-09'), h27 = hebHolidays('2027-05');
       if (!h26.has('2026-09-12') || !h26.has('2026-09-13') || !h26.has('2026-09-21') || h26.has('2026-09-20') || !h27.has('2027-05-12')) fails.push('חגים: ' + [...h26, ...h27].join(','));
+      // בחירת הקובץ בלי סינון (בטלפונים הסינון השאיר רק PDF), תמונה נדחית בהסבר, ו-CSV נקרא
+      if ($('shiftFile').hasAttribute('accept')) fails.push('לבחירת הקובץ יש סינון סוגים: ' + $('shiftFile').getAttribute('accept'));
+      cm.value = '2026-09';
+      await handleShiftFile(new File([new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, 0, 0])], 'צילום.jpg'));
+      if (!/תמונה/.test($('calMsg').textContent)) fails.push('תמונה לא נדחתה בהסבר: ' + $('calMsg').textContent);
+      await handleShiftFile(new File(['\uFEFFתאריך,אתר,עובד,כניסה,יציאה,סהכ\n06/09/2026,אתר בדיקה,עובד לדוגמה - 000000,07:00,15:00,08:00\n'], 'דוח.csv'));
+      if (counts.morning !== 1 || summarize(counterShifts()).count !== 1) fails.push('CSV: ' + JSON.stringify(Object.fromEntries(Object.entries(counts).filter(([, v]) => v))));
       calSel = []; pickFill('man'); SHIFT_TYPES.forEach(t => setCount(t.id, 0)); fillMethod = ''; cm.value = cm0;
       fails.length ? bad('מסך', 'דוח שעות מהמעסיק', 'גבוה', fails.join('; '), 'לבדוק את handleShiftFile(), reportRows(), pdfRows() ו-hebHolidays()') : ok('מסך', 'דוח שעות: Excel ו-PDF, סוג לפי יום ושעה, חגים מהלוח, שורה בלי יציאה, אורך אחר, חודש אחר');
     }
