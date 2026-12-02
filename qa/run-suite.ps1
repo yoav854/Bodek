@@ -46,6 +46,8 @@ try {
   elseif ($PageFile -eq 'rights.html') { $inject = '<script>' + (& $read (Join-Path $qa 'rights-runner.js')) + '</script>' }
   else {
     $inject = '<script>' + (& $read (Join-Path $qa 'cases.js')) + '</script>'
+    $fx = Join-Path $qa 'shift-report-fixture.js'   # דוח שעות פיקטיבי לבדיקת קריאת הדוח
+    if (Test-Path $fx) { $inject += '<script>' + (& $read $fx) + '</script>' }
     if ($ExtraCases) { $inject += '<script>' + (& $read $ExtraCases) + '</script>' }
     $inject += '<script>' + (& $read (Join-Path $qa 'runner.js')) + '</script>'
   }

@@ -260,6 +260,54 @@
       fails.length ? bad('מסך', 'ראש צוות גלובלי', 'גבוה', fails.join('; '), 'לבדוק את stepProblem(role), expectedSlip() ו-fillLineSelects()') : ok('מסך', 'ראש צוות גלובלי: בחירה, חסימה, תלוש צפוי עם תוספות בלבד וניחוש השורה');
     }
 
+    // 5ט. דוח שעות מהמעסיק (Excel ו-PDF): קובץ פיקטיבי של ספטמבר 2026 עם ראש השנה ויום כיפור
+    {
+      const fails = [], $ = id => document.getElementById(id);
+      const g = document.querySelector('input[name=role][value=guard]'); g.checked = true; g.dispatchEvent(new Event('change', {bubbles: true}));
+      const cm = $('calMonth'), cm0 = cm.value; cm.value = '';
+      SHIFT_TYPES.forEach(t => setCount(t.id, 0));
+      if (!$('fileBtn') || !$('shiftFile')) fails.push('אין כפתור דוח שעות');
+      if (!window.QA_SHIFT_XLSX) fails.push('חסר הקובץ הפיקטיבי'); else {
+        const bin = Uint8Array.from(atob(window.QA_SHIFT_XLSX), c => c.charCodeAt(0));
+        pickFill('file'); await handleShiftFile(new File([bin], 'דוח.xlsx'));
+        if (cm.value !== '2026-09') fails.push('החודש לא נקבע מהדוח: ' + cm.value);
+        const want = {morning: 2, noon: 1, night: 2, friNoon: 3, friNight: 2, shabbat: 1, motzash: 2, holiday: 2};
+        const got = Object.fromEntries(Object.entries(counts).filter(([, v]) => v));
+        if (JSON.stringify(Object.keys(want).sort().map(k => [k, want[k]])) !== JSON.stringify(Object.keys(got).sort().map(k => [k, got[k]]))) fails.push('ספירה: ' + JSON.stringify(got));
+        const ov = counterShifts()._ovr;
+        if (ov.length !== 1 || ov[0].type !== 'morning' || ov[0].hours !== 12) fails.push('משמרת 12 שעות: ' + JSON.stringify(ov));
+        const rows = [...document.querySelectorAll('#calList .calitem')];
+        if (rows.length !== 16) fails.push('שורות ברשימה: ' + rows.length + ' (צריך 16, בלי השורה מאוגוסט)');
+        const miss = rows.find(r => /חסרה שעת יציאה/.test(r.textContent));
+        if (!miss || miss.querySelector('input').checked) fails.push('שורה בלי יציאה נספרה או לא סומנה');
+        if (/עובד לדוגמה|000000/.test($('calList').textContent + $('calMsg').textContent)) fails.push('שם העובד מוצג');
+        if (!/משמרת אחת בלי שעת יציאה/.test($('calMsg').textContent) || !/מחודש אחר/.test($('calMsg').textContent)) fails.push('הודעה: ' + $('calMsg').textContent);
+        miss.querySelector('input').click(); if (counts.noon !== 2) fails.push('סימון השורה בלי יציאה לא הוסיף צהריים');
+        miss.querySelector('input').click();
+        if (stepProblem('shifts')) fails.push('שלב המשמרות נחסם: ' + stepProblem('shifts'));
+        // חודש שבחרו שונה מהדוח: לא ממלאים
+        cm.value = '2026-10'; await handleShiftFile(new File([bin], 'דוח.xlsx'));
+        if (summarize(counterShifts()).count || !/הדוח הוא של/.test($('calMsg').textContent)) fails.push('דוח מחודש אחר מילא משמרות');
+      }
+      // PDF: שורת כותרות, ושורה עם תא חסר (בלי יציאה) לא מזיזה עמודות. מימין לשמאל
+      const P = (s, x, y) => ({s, x, y, w: 20});
+      const hdr = ['תאריך', 'אתר', 'עובד', 'כניסה', 'יציאה', 'סהכ', 'ת. כניסה', 'ת. יציאה'].map((s, i) => P(s, 700 - i * 80, 800));
+      const r1 = ['06/09/2026', 'אתר בדיקה', 'עובד לדוגמה - 000000', '23:00', '07:00', '08:00', '00:00', '00:00'].map((s, i) => P(s, 700 - i * 80, 780));
+      const r2 = [['07/09/2026', 0], ['אתר בדיקה', 1], ['עובד לדוגמה - 000000', 2], ['15:02', 3], ['00:00', 6], ['00:00', 7]].map(([s, i]) => P(s, 700 - i * 80, 760));
+      const PR = reportRows(pdfRows([[...hdr, ...r1, ...r2]]));
+      if (PR.length !== 2 || PR[0].a !== 1380 || PR[0].b !== 420 || PR[1].a !== 902 || PR[1].b !== null) fails.push('PDF עם כותרות: ' + JSON.stringify(PR.map(r => [r.a, r.b])));
+      // PDF בלי כותרות, בסדר הפוך: כניסה ויציאה לפי הזוג שההפרש שלו הוא הסה"כ
+      const noH = reportRows(pdfRows([['00:00', '08:00', '15:00', '07:00', 'אתר', '08/09/2026'].map((s, i) => P(s, 100 + i * 80, 500))]));
+      if (noH.length !== 1 || noH[0].a !== 420 || noH[0].b !== 900) fails.push('PDF בלי כותרות: ' + JSON.stringify(noH));
+      // אקסל עם תאריך ושעה כמספרים
+      if (dKey(cellDate(46271)) !== '2026-09-06' || cellMin(0.9583333) !== 1380) fails.push('מספרי אקסל: ' + dKey(cellDate(46271)) + ' ' + cellMin(0.9583333));
+      // חגים מהלוח העברי: ראש השנה, יום כיפור, ויום העצמאות 2027 (ה' באייר ביום רביעי)
+      const h26 = hebHolidays('2026-09'), h27 = hebHolidays('2027-05');
+      if (!h26.has('2026-09-12') || !h26.has('2026-09-13') || !h26.has('2026-09-21') || h26.has('2026-09-20') || !h27.has('2027-05-12')) fails.push('חגים: ' + [...h26, ...h27].join(','));
+      calSel = []; pickFill('man'); SHIFT_TYPES.forEach(t => setCount(t.id, 0)); fillMethod = ''; cm.value = cm0;
+      fails.length ? bad('מסך', 'דוח שעות מהמעסיק', 'גבוה', fails.join('; '), 'לבדוק את handleShiftFile(), reportRows(), pdfRows() ו-hebHolidays()') : ok('מסך', 'דוח שעות: Excel ו-PDF, סוג לפי יום ושעה, חגים מהלוח, שורה בלי יציאה, אורך אחר, חודש אחר');
+    }
+
     // 5ב. חג = שבת ביומן: ערב חג בצהריים 1+7, הלילה שבו החג נכנס 8, ביום החג 8, מוצאי חג 5
     const hv2 = (d1, h1, d2, h2) => ({summary: 'משמרת', start: {dateTime: `2026-09-${d1}T${h1}:00+03:00`}, end: {dateTime: `2026-09-${d2}T${h2}:00+03:00`}});
     const hc = classifyEvents([hv2('21', '15:00', '21', '23:00'), hv2('21', '23:00', '22', '07:00'), hv2('22', '07:00', '22', '15:00'), hv2('22', '23:00', '23', '07:00')], '2026-09', new Set(['2026-09-22'])).map(x => x.type).join(',');

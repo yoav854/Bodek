@@ -5,7 +5,7 @@
   const ok = (area, name) => res.push({area, name, pass: true});
   const bad = (area, name, sev, problem, fix) => res.push({area, name, pass: false, sev, problem, fix});
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const TEXT_HASH = '58ad40bd'; // 1.12.2026: נוסף "כתובות לחישוב נסיעות"
+  const TEXT_HASH = 'c06fa76f'; // 2.12.2026: נוסף "דוח שעות מהמעסיק" (עברית ואנגלית)
   const frameOf = (w, h) => new Promise(res => {
     const html = '<!doctype html>' + document.documentElement.outerHTML.replace(/<script>(?:(?!<\/script>)[^])*?(?:qa-out|__qaErr)(?:(?!<\/script>)[^])*<\/script>/g, '');
     const f = document.createElement('iframe'); f.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;height:${h}px;border:0`;

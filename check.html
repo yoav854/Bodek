@@ -435,7 +435,8 @@ body:has(#sbOpen){padding-bottom:0}
 .xrow .xw .field{flex:1 1 140px}
 .xrow .del{padding:8px 10px;grid-row:1;grid-column:4}
 #xLineRows .field{flex:none}
-@media (max-width:640px){.picks,.c-role .roles{grid-template-columns:1fr}.xrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.xrow>.field.wide{grid-column:1/3}.xrow .del{grid-column:3}}
+#fillPick{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.picks,#fillPick,.c-role .roles{grid-template-columns:1fr}.xrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.xrow>.field.wide{grid-column:1/3}.xrow .del{grid-column:3}}
 @media (prefers-reduced-motion:no-preference){.bento>.wz:not([hidden]){animation:wzIn .28s var(--ease) both}.wz-bar b{transition:width var(--t-med) var(--ease)}}
 @keyframes wzIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* התלוש הצפוי כטופס (payroll-demo) */
@@ -574,7 +575,9 @@ body:has(#sbOpen){padding-bottom:0}
         <span class="sub">איך למלא את המשמרות?</span>
         <div class="picks" id="fillPick">
           <button type="button" id="calBtn" class="pick gcal" aria-pressed="false" aria-label="מלא משמרות מ-Google Calendar"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="#fff"/><path d="M5.5 2.5h13a3 3 0 0 1 3 3V7h-19V5.5a3 3 0 0 1 3-3z" fill="#4285F4"/><path d="M21.5 7v11.5a3 3 0 0 1-3 3H17V7z" fill="#FBBC04"/><path d="M2.5 18.5V17H17v4.5H5.5a3 3 0 0 1-3-3z" fill="#34A853"/><path d="M2.5 7H7v10H2.5z" fill="#EA4335"/><text x="12" y="15.6" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="7.5" fill="#4285F4">31</text></svg><span dir="rtl">מלא מ-<bdi>Google Calendar</bdi></span></button>
+          <button type="button" id="fileBtn" class="pick" aria-pressed="false"><b>מדוח השעות</b><span class="note">קובץ Excel או PDF מהמעסיק</span></button>
           <button type="button" id="manBtn" class="pick" aria-pressed="false"><b>מילוי ידני</b><span class="note">+ ו-− לכל סוג משמרת</span></button>
+          <input type="file" id="shiftFile" accept=".xlsx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
         </div>
         <p class="note" id="calMsg" role="status" hidden></p>
         <div id="calList" class="callist" hidden></div>
@@ -747,7 +750,7 @@ async function readPdfItemsOnce(buf){
   for (let p = 1; p <= pdf.numPages; p++){
     const page = await pdf.getPage(p);
     const tc = await page.getTextContent();
-    pages.push(tc.items.filter(i => i.str && i.str.trim()).map(i => ({s: i.str.trim(), x: i.transform[4], y: i.transform[5]})));
+    pages.push(tc.items.filter(i => i.str && i.str.trim()).map(i => ({s: i.str.trim(), x: i.transform[4], y: i.transform[5], w: i.width || 0})));
   }
   return pages;
 }
@@ -1397,7 +1400,7 @@ function renderRules(){
   const R = RULESETS[RULESETS.length - 1];
   document.getElementById('rulesBox').innerHTML = `<h3>לפי מה בודקים</h3><ul>${R.sources.map(s => `<li>${esc(s[0])}. <span>${esc(s[1])}${s[2] ? '' : ' (לא אומת)'}</span></li>`).join('')}</ul>
   <p>זה מידע כללי ולא ייעוץ משפטי. במקרה של ספק, פנה למחלקת השכר או לארגון העובדים.</p>
-  <p>התלוש והיומן נקראים רק במכשיר שלך, והתלוש לא נשלח לשום מקום. לסטטיסטיקה נשמרים רק חודש התלוש, האם נמצא פער והסכום, בלי שם ובלי פרטים מזהים. <a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a></p>`;
+  <p>התלוש, היומן ודוח השעות נקראים רק במכשיר שלך, ולא נשלחים לשום מקום. לסטטיסטיקה נשמרים רק חודש התלוש, האם נמצא פער והסכום, בלי שם ובלי פרטים מזהים. <a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a></p>`;
 }
 
 /* ===================== מוני המשמרות ===================== */
@@ -1461,7 +1464,7 @@ function classifyEvents(events, ym, holidays){
 }
 function calRow(it, i, items){
   const row = document.createElement('label'); row.className = 'calitem' + (it.on ? '' : ' off');
-  row.innerHTML = `<input type="checkbox" id="ci${i}" ${it.on ? 'checked' : ''}><span class="t"><span><b>${DAY[it.date.getDay()]} ${it.date.getDate()}/${it.date.getMonth() + 1}</b> · <span class="num">${hm(it.date)}–${hm(it.end)}</span></span><span>${esc(it.title)}</span></span><span class="kind">${esc(TYPE_LABEL[it.type])}</span>`;
+  row.innerHTML = `<input type="checkbox" id="ci${i}" ${it.on ? 'checked' : ''}><span class="t"><span><b>${DAY[it.date.getDay()]} ${it.date.getDate()}/${it.date.getMonth() + 1}</b> · <span class="num">${hm(it.date)}–${it.missing ? '?' : hm(it.end)}</span></span><span>${esc(it.title)}${it.missing ? ' · חסרה שעת יציאה' : ''}</span></span><span class="kind">${esc(TYPE_LABEL[it.type])}${it.len ? ` · ${fmtH(it.len)} שעות` : ''}</span>`;
   row.querySelector('input').addEventListener('change', ev => { it.on = ev.target.checked; row.classList.toggle('off', !it.on); applyCalendar(items); });
   return row;
 }
@@ -1565,6 +1568,183 @@ function showCalendarDemo(){
   const msg = document.getElementById('calMsg');
   msg.textContent = 'דוגמה עם יומן מומצא: החיבור לגוגל יעבוד באתר הקבוע של הבודק. ' + msg.textContent;
 }
+/* ===================== דוח שעות מהמעסיק (Excel או PDF) =====================
+   הדוח החודשי ("דוח משמרות") שמגיע ב-1 לחודש: שורה לכל משמרת עם תאריך, אתר, עובד, כניסה, יציאה וסה"כ.
+   הקובץ נקרא רק בדפדפן, בלי AI ובלי שליחה. כל שורה הופכת למשמרת לפי התאריך ושעת הכניסה (אותו זיהוי כמו ביומן),
+   והחגים מחושבים מהלוח העברי של הדפדפן. שם העובד לא מוצג ולא נשמר.
+   משמרת שנמשכה עד רבע שעה יותר או פחות מ-8 שעות (שעון נוכחות) נספרת כמשמרת רגילה. אחרת: משמרת באורך אחר, לפי הסה"כ בדוח */
+const RE_DATE = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/, RE_TIME = /^(\d{1,2}):(\d{2})(?::\d{2})?$/;
+function cellDate(v){ // 01/11/2026, או מספר תאריך של אקסל
+  if (typeof v === 'number' && v > 20000 && v < 80000){ const d = new Date(Math.round((Math.floor(v) - 25569) * 864e5)); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
+  const m = String(v == null ? '' : v).trim().match(RE_DATE); if (!m) return null;
+  const y = +m[3] < 100 ? 2000 + +m[3] : +m[3], d = new Date(y, +m[2] - 1, +m[1]);
+  return d.getMonth() === +m[2] - 1 ? d : null;
+}
+function cellMin(v){ // דקות מחצות: 07:00, או שעה של אקסל (חלק מיום)
+  if (typeof v === 'number' && v >= 0) return Math.round((v % 1) * 1440);
+  const m = String(v == null ? '' : v).trim().match(RE_TIME);
+  return m && +m[2] < 60 ? +m[1] * 60 + +m[2] : null;
+}
+const repNorm = s => String(s == null ? '' : s).replace(/["'״׳]/g, '').replace(/\s+/g, ' ').trim();
+// שורות גולמיות (מערך תאים) לשורות משמרת. עם שורת כותרות: לפי העמודות. בלי (PDF בלי כותרות): לפי התאריך והשעות בשורה
+function reportRows(rows){
+  let H = null; const out = [];
+  for (const r of rows){
+    const cells = r.map(repNorm);
+    if (!H){
+      const at = re => cells.findIndex(c => re.test(c));
+      const d = at(/^תאריך$/), a = at(/^(שעת )?כניסה$/), b = at(/^(שעת )?יציאה$/);
+      if (d >= 0 && a >= 0 && b >= 0){ H = {d, a, b, tot: at(/^סהכ|^סה כ|^שעות$/), site: at(/^(אתר|עמדה|מקום|פרויקט|סניף)/)}; continue; }
+    }
+    let date, a = null, b = null, tot = null, site = '';
+    if (H){
+      date = cellDate(r[H.d]); a = cellMin(r[H.a]); b = cellMin(r[H.b]); tot = H.tot >= 0 ? cellMin(r[H.tot]) : null; site = H.site >= 0 ? cells[H.site] : '';
+    } else {
+      const di = cells.findIndex(c => RE_DATE.test(c)); if (di < 0) continue;
+      date = cellDate(cells[di]);
+      const times = cells.map(cellMin).filter(t => t != null);
+      // כניסה ויציאה: הזוג שההפרש ביניהם שווה לאחת השעות האחרות בשורה (הסה"כ). כך זה עובד גם כשהטקסט נקרא מימין לשמאל
+      outer: for (let i = 0; i < times.length; i++) for (let j = 0; j < times.length; j++){
+        if (i === j) continue;
+        const dur = (times[j] - times[i] + 1440) % 1440;
+        const k = times.findIndex((t, n) => n !== i && n !== j && t > 0 && Math.abs(t - dur) <= 2);
+        if (dur >= 60 && k >= 0){ a = times[i]; b = times[j]; tot = times[k]; break outer; }
+      }
+      if (a == null){ const nz = times.filter(t => t > 0); if (nz.length === 1) a = nz[0]; } // רק שעת כניסה (חסרה יציאה)
+      site = cells.filter(c => /[א-ת]/.test(c) && !RE_DATE.test(c) && !/-\s*\d{3,}$/.test(c)).sort((x, y) => y.length - x.length)[0] || ''; // בלי עמודת "שם - מספר עובד"
+    }
+    if (!date || a == null) continue;
+    out.push({date, a, b, tot, site});
+  }
+  return out;
+}
+// החגים בחודש (ויום לפני ואחרי, בשביל לילות וערבי חג), מהלוח העברי של הדפדפן. כמו ביומן: ימי חג שאסור לעבוד בהם, בלי ערב חג ובלי חול המועד
+function hebHolidays(ym){
+  const [y, m] = ym.split('-').map(Number), set = new Set();
+  let f; try { f = new Intl.DateTimeFormat('en-u-ca-hebrew', {day: 'numeric', month: 'long'}); } catch (e){ return set; }
+  for (let d = new Date(y, m - 1, 0); d <= new Date(y, m, 1); d.setDate(d.getDate() + 1)){
+    const p = Object.fromEntries(f.formatToParts(d).map(x => [x.type, x.value])), day = +p.day, mon = p.month, dow = d.getDay();
+    let hit = (mon === 'Tishri' && [1, 2, 10, 15, 22].includes(day)) || (mon === 'Nisan' && [15, 21].includes(day)) || (mon === 'Sivan' && day === 6);
+    if (mon === 'Iyar' && day >= 3 && day <= 6){ // יום העצמאות: ה' באייר, מוקדם לחמישי כשהוא בשישי או בשבת, ונדחה לשלישי כשהוא בשני
+      const w5 = (dow + 5 - day + 7) % 7;
+      hit = day === (w5 === 5 ? 4 : w5 === 6 ? 3 : w5 === 1 ? 6 : 5);
+    }
+    if (hit) set.add(dKey(d));
+  }
+  return set;
+}
+// שורות הדוח למשמרות לרשימה: סוג לפי היום והשעה, וכמה שעות. שורה בלי יציאה לא נספרת עד שמסמנים אותה
+function reportItems(R, ym){
+  const iso = d => `${dKey(d)}T${hm(d)}:00`, ev = [], meta = [];
+  for (const r of R){
+    const s = new Date(r.date); s.setMinutes(r.a);
+    const dur = r.b != null ? ((r.b - r.a + 1440) % 1440 || 1440) : 480;
+    const en = new Date(s.getTime() + dur * 6e4);
+    ev.push({summary: r.site, start: {dateTime: iso(s)}, end: {dateTime: iso(en)}});
+    meta.push({missing: r.b == null, hours: r.tot > 0 ? r.tot / 60 : dur / 60});
+  }
+  const items = classifyEvents(ev, ym, hebHolidays(ym));
+  // classifyEvents ממיין ומסנן לפי החודש: מחזירים לכל משמרת את הנתונים שלה לפי שעת ההתחלה
+  const byStart = new Map(ev.map((e, i) => [e.start.dateTime, meta[i]]));
+  for (const it of items){
+    const M = byStart.get(iso(it.date)) || {};
+    it.shift = true; it.missing = !!M.missing; it.on = !it.missing && M.hours >= 3 && M.hours <= 16;
+    if (!it.missing && Math.abs(M.hours - 8) > 0.25) it.len = Math.round(M.hours * 4) / 4;
+  }
+  return items;
+}
+// קריאת xlsx בלי ספרייה: קובץ zip, הגיליון הראשון ורשימת הטקסטים המשותפים
+async function readXlsxRows(buf){
+  const u = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder();
+  let e = u.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('zip');
+  const files = {}; let p = dv.getUint32(e + 16, true);
+  for (let i = 0, n = dv.getUint16(e + 10, true); i < n; i++){
+    const nl = dv.getUint16(p + 28, true);
+    files[td.decode(u.subarray(p + 46, p + 46 + nl))] = {method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true)};
+    p += 46 + nl + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+  }
+  const get = async name => {
+    const f = files[name]; if (!f) return null;
+    const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true), data = u.slice(start, start + f.size);
+    if (f.method === 0) return td.decode(data);
+    if (f.method !== 8 || typeof DecompressionStream === 'undefined') throw new Error('zip-method');
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+  const X = s => new DOMParser().parseFromString(s, 'application/xml');
+  const ssx = await get('xl/sharedStrings.xml');
+  const ss = ssx ? [...X(ssx).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const sheetName = Object.keys(files).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)))[0];
+  if (!sheetName) throw new Error('sheet');
+  const col = ref => { const m = /^([A-Z]+)/.exec(ref || ''); return m ? [...m[1]].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1 : -1; };
+  const rows = [];
+  for (const r of X(await get(sheetName)).getElementsByTagName('row')){
+    const cells = [];
+    for (const c of r.getElementsByTagName('c')){
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], i = col(c.getAttribute('r'));
+      const val = t === 's' ? (ss[+(v && v.textContent)] || '') : t === 'inlineStr' ? [...c.getElementsByTagName('t')].map(x => x.textContent).join('')
+        : (t === 'str' || t === 'b' || t === 'e') ? (v ? v.textContent : '') : (v && v.textContent !== '' ? Number(v.textContent) : '');
+      cells[i >= 0 ? i : cells.length] = val;
+    }
+    rows.push(Array.from(cells, x => x == null ? '' : x));
+  }
+  return rows;
+}
+// PDF: הטקסט בכל שורה (לפי הגובה בדף), מימין לשמאל. כשיש שורת כותרות, כל טקסט נכנס לעמודה שהכותרת שלה הכי קרובה אליו,
+// כך ששורה עם תא ריק (למשל בלי שעת יציאה) לא מזיזה את העמודות
+function pdfRows(pages){
+  const rows = [], cx = i => i.x + (i.w || 0) / 2;
+  for (const items of pages){
+    const lines = [];
+    for (const it of [...items].sort((a, b) => b.y - a.y)){
+      const L = lines.find(l => Math.abs(l.y - it.y) <= 3);
+      if (L) L.items.push(it); else lines.push({y: it.y, items: [it]});
+    }
+    for (const L of lines) rows.push(L.items.sort((a, b) => cx(b) - cx(a)));
+  }
+  const hi = rows.findIndex(r => r.some(i => repNorm(i.s) === 'תאריך') && r.some(i => /^(שעת )?כניסה$/.test(repNorm(i.s))));
+  if (hi < 0) return rows.map(r => r.map(i => i.s));
+  const cols = rows[hi].map(cx);
+  return rows.map(r => {
+    const out = cols.map(() => '');
+    for (const i of r){ let k = 0; cols.forEach((x, n) => { if (Math.abs(x - cx(i)) < Math.abs(cols[k] - cx(i))) k = n; }); out[k] = out[k] ? out[k] + ' ' + i.s : i.s; }
+    return out;
+  });
+}
+async function handleShiftFile(file){
+  const msg = document.getElementById('calMsg'), list = document.getElementById('calList'), cm = document.getElementById('calMonth');
+  msg.hidden = false; msg.textContent = 'קורא את הדוח…'; list.hidden = true; calSel = []; applySources();
+  try {
+    const buf = await file.arrayBuffer(), head = new Uint8Array(buf.slice(0, 4)), name = file.name || '';
+    let rows;
+    if (head[0] === 0x50 && head[1] === 0x4B) rows = await readXlsxRows(buf); // PK = xlsx
+    else if (head[0] === 0x25 && head[1] === 0x50) rows = pdfRows(await readPdfItems(buf)); // %P = pdf
+    else if (/\.xls$/i.test(name) || (head[0] === 0xD0 && head[1] === 0xCF)){ msg.textContent = 'זה קובץ Excel ישן (xls). פתח אותו ב-Excel ושמור בשם כ-xlsx, או העלה את הדוח כ-PDF.'; return; }
+    else { msg.textContent = 'הקובץ הזה לא Excel ולא PDF. העלה את דוח השעות שקיבלת מהמעסיק.'; return; }
+    const R = reportRows(rows);
+    if (!R.length){ msg.textContent = 'לא מצאתי בקובץ שורות של משמרות (תאריך, שעת כניסה ושעת יציאה). אם זה PDF סרוק (תמונה), אי אפשר לקרוא אותו: העלה את קובץ ה-Excel, או מלא ידנית.'; return; }
+    const byYm = {}; for (const r of R){ const k = dKey(r.date).slice(0, 7); byYm[k] = (byYm[k] || 0) + 1; }
+    const top = Object.keys(byYm).sort((a, b) => byYm[b] - byYm[a])[0];
+    if (!cm.value){ cm.value = top; cm.dispatchEvent(new Event('change', {bubbles: true})); }
+    const ym = cm.value;
+    if (!byYm[ym]){ msg.textContent = `הדוח הוא של ${ymLabel(top)}, והחודש שבחרת הוא ${ymLabel(ym)}. שנה את החודש למעלה ובחר שוב את הקובץ, או העלה את הדוח של ${ymLabel(ym)}.`; return; }
+    renderReport(reportItems(R, ym), R.length - byYm[ym], ym);
+  } catch (e){ msg.textContent = 'לא הצלחתי לקרוא את הקובץ. נסה שוב, או העלה את הדוח בפורמט אחר (Excel או PDF), או מלא ידנית.'; }
+}
+function renderReport(items, outside, ym){
+  const list = document.getElementById('calList'), msg = document.getElementById('calMsg');
+  list.innerHTML = ''; list.hidden = !items.length;
+  items.forEach((it, i) => list.appendChild(calRow(it, 'r' + i, items)));
+  const on = items.filter(i => i.on).length, miss = items.filter(i => i.missing).length, odd = items.filter(i => i.len).length;
+  msg.textContent = `נמצאו בדוח ${items.length} משמרות ב${ymLabel(ym)}. הסוג של כל משמרת נקבע לפי היום והשעה (שישי, שבת וחג לפי הלוח).` +
+    (miss ? ` ${miss === 1 ? 'משמרת אחת בלי שעת יציאה לא נספרה' : miss + ' משמרות בלי שעת יציאה לא נספרו'}: סמן אם עבדת משמרת מלאה.` : '') +
+    (odd ? ` ${odd === 1 ? 'משמרת אחת נספרת' : odd + ' משמרות נספרות'} לפי השעות בדוח, כי היא לא באורך רגיל.` : '') +
+    (outside ? (outside === 1 ? ' שורה אחת מחודש אחר לא נכללה.' : ` ${outside} שורות מחודש אחר לא נכללו.`) : '') + ' אם משהו לא נכון, בטל את הסימון או תקן במונים.';
+  applyCalendar(items);
+  return on;
+}
+document.getElementById('fileBtn').addEventListener('click', () => { pickFill('file'); document.getElementById('shiftFile').click(); });
+document.getElementById('shiftFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) handleShiftFile(f).finally(() => { e.target.value = ''; }); });
 // המשמרות כמו שהבדיקה מקבלת אותן: המונים, אורך משמרת רמ"ש, ומשמרות באורך אחר
 // counterShifts: רק מה שסומן בשלב המשמרות (ל"סך הכל" שם)
 function counterShifts(){
@@ -1572,6 +1752,8 @@ function counterShifts(){
   const len = Number((document.querySelector('input[name=rLen]:checked') || {}).value) || 12;
   const c = {...counts};
   if (roleNow() !== 'lead') for (const t of SHIFT_TYPES) if (t.kind === 'lead') c[t.id] = 0; // המונים של ראש צוות מוסתרים כשהתפקיד אחר
+  const pre = fillKind() === 'lead' ? 'L_' : '';
+  for (const it of (typeof calSel !== 'undefined' ? calSel : [])) if (it.len) ovr.push({type: pre + it.type, n: 1, hours: it.len});
   return {...c, _len: len, _ovr: ovr};
 }
 // currentShifts: מה שהבדיקה מקבלת. כסף נוסף מסוג עבודה נכנס כאן: משמרת שהתארכה נספרת כמשמרת אחת באורך אחר,
@@ -1946,10 +2128,10 @@ document.getElementById('leadRate').addEventListener('keydown', e => { if (e.key
 // איך ממלאים: יומן או ידני. בשתי הדרכים המונים מוצגים, כדי שאפשר יהיה לתקן
 function pickFill(m){
   fillMethod = m;
-  const cal = document.getElementById('calBtn'), man = document.getElementById('manBtn');
-  cal.setAttribute('aria-pressed', String(m === 'cal')); man.setAttribute('aria-pressed', String(m === 'man'));
+  const cal = document.getElementById('calBtn'), man = document.getElementById('manBtn'), fb = document.getElementById('fileBtn');
+  cal.setAttribute('aria-pressed', String(m === 'cal')); man.setAttribute('aria-pressed', String(m === 'man')); fb.setAttribute('aria-pressed', String(m === 'file'));
   document.getElementById('manual').hidden = false;
-  document.getElementById('manHead').textContent = m === 'cal' ? 'המשמרות מהיומן נספרות כאן. אפשר לתקן ב-+ ו-−' : 'כמה משמרות מכל סוג';
+  document.getElementById('manHead').textContent = m === 'cal' ? 'המשמרות מהיומן נספרות כאן. אפשר לתקן ב-+ ו-−' : m === 'file' ? 'המשמרות מהדוח נספרות כאן. אפשר לתקן ב-+ ו-−' : 'כמה משמרות מכל סוג';
   if (m === 'man'){ calSel = []; document.getElementById('calList').hidden = true; document.getElementById('calMsg').hidden = true; }
   showWhy('shifts', '');
 }
@@ -2263,6 +2445,8 @@ const FAQ = (() => {
      src: 'היתר העבודה בשעות נוספות בענף השמירה, חוק שעות עבודה ומנוחה, כל זכות'},
     {id: 'ramash', q: 'אני רמ"ש. מה ההבדל?', k: ['רמש', 'רמ"ש', 'רמ״ש', '12 שעות', '8 שעות', 'שישי', 'ראש משמרת'],
      a: 'רמ"ש מקבל ' + fmt(R.roleRates.ramash) + ' ₪ לשעה, שכר כולל שסוכם מראש. בוחרים אם המשמרות הן של 12 שעות (06:00-18:00) או של 8, ויש סוג נפרד למשמרת שישי (06:00-14:00). אם עבדת גם כמאבטח, בשלב המשמרות בחר "מילוי ידני" ופתח "עבדת גם כמאבטח?".'},
+    {id: 'report', q: 'אפשר למלא משמרות מדוח השעות של המעסיק?', k: ['דוח שעות', 'דוח משמרות', 'אקסל', 'excel', 'קובץ', 'דוח נוכחות', 'שעון נוכחות'],
+     a: 'כן. בשלב המשמרות בוחרים "מדוח השעות" ומעלים את הקובץ שקיבלת מהמעסיק (Excel מסוג xlsx, או PDF שאפשר לסמן בו טקסט). כל שורה הופכת למשמרת לפי התאריך ושעת הכניסה: בוקר, צהריים, לילה, שישי, שבת או חג (החגים לפי הלוח העברי). משמרת בלי שעת יציאה לא נספרת עד שמסמנים אותה, ומשמרת ארוכה או קצרה נספרת לפי השעות בדוח. הקובץ נקרא רק במכשיר שלך ולא נשלח לשום מקום.'},
     {id: 'lead', q: 'אני ראש צוות. איך זה עובד?', k: ['ראש צוות', 'גלובלי', 'שעתי', 'השכר שלי'],
      a: 'ראש צוות בוחר אם השכר שלו שעתי או גלובלי, ומקליד את השכר לשעה או את הסכום החודשי. בגלובלי אפשר להקליד גם ערך שעה לשעות נוספות (אם לא, הבודק מחלק את הגלובלי ב-182), ובשלב התלוש בוחרים באיזו שורה מופיע הגלובלי. מה שמוקלד לא נשמר ולא נשלח לשום מקום. אפשר לסמן גם משמרות של מאבטח או של רמ"ש, ולהוסיף בשלב "כסף נוסף" תשלומים כמו שיחות טלפון או מוניות.'},
     {id: 'havraa', q: 'כמה הבראה מגיעה לי?', k: ['הבראה'],
