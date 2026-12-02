@@ -437,7 +437,7 @@ body:has(#sbOpen){padding-bottom:0}
 #xLineRows .field{flex:none}
 #fillPick{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:640px){.picks,#fillPick,.c-role .roles{grid-template-columns:1fr}.xrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.xrow>.field.wide{grid-column:1/3}.xrow .del{grid-column:3}}
-@media (prefers-reduced-motion:no-preference){.bento>.wz:not([hidden]){animation:wzIn .28s var(--ease) both}.wz-bar b{transition:width var(--t-med) var(--ease)}}
+@media (prefers-reduced-motion:no-preference){.bento>.wz:not([hidden]){animation:wzIn .28s var(--ease) backwards}.wz-bar b{transition:width var(--t-med) var(--ease)}}
 @keyframes wzIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* התלוש הצפוי כטופס (payroll-demo) */
 #result>.slipform{background:#fff;border:1.5px solid var(--forest);border-radius:18px;overflow:hidden;box-shadow:0 18px 34px -24px rgb(20 45 55 / .4);font-variant-numeric:tabular-nums}
@@ -542,9 +542,11 @@ html.wz-blue .slip-how{background:rgb(255 255 255 / .94)}
 html.wz-blue #result>.slipform{border-color:#0f1f4d}
 .app{transition:background .4s ease}
 /* מעבר בין שלבים: קדימה נכנס משמאל, אחורה מימין (עברית) */
-.bento>.wz{touch-action:pan-y}
+.bento{position:relative}
+.bento>.wz{touch-action:pan-y;will-change:auto}
+.bento>.wz.wz-noanim,.bento>.wz.wz-peek{animation:none!important}
 @media (prefers-reduced-motion:no-preference){
-  .bento>.wz:not([hidden]):not([data-step=start]){animation:wzFwd .42s var(--spring) both}
+  .bento>.wz:not([hidden]):not([data-step=start]){animation:wzFwd .42s var(--spring) backwards} /* backwards ולא both: אחרי הכניסה האנימציה לא מחזיקה transform, וההחלקה יכולה להזיז את הכרטיס */
   .bento>.wz[data-dir=back]:not([hidden]):not([data-step=start]){animation-name:wzBack}
   .bento>.wz.wz-late:not([hidden]){animation-delay:.5s}
 }
@@ -2335,11 +2337,29 @@ function takeover(fromBtn, grow){
       .then(() => o.animate([{opacity: 1}, {opacity: 0}], {duration: 180, fill: 'forwards'}).finished).then(() => o.remove()).catch(() => o.remove());
   }
 }
-// החלקה אחורה במגע: גוררים את הכרטיס שמאלה (בעברית השלב הקודם נמצא מימין), והוא עוקב אחרי האצבע. מעבר לסף, או בתנועה מהירה, חוזרים שלב
+// החלקה אחורה במגע: גוררים את הכרטיס שמאלה, והשלב הקודם נכנס מימין יחד עם האצבע (בעברית השלב הקודם נמצא מימין).
+// שני הכרטיסים זזים יחד, כמו דפים. מעבר לסף או בתנועה מהירה: השלב הקודם נשאר במקום. אחרת שניהם חוזרים
 function stepBack(){ const st = stepsFor(); goStep(st[Math.max(0, st.indexOf(stepNow) - 1)]); }
 (function swipeBack(){
   let st = null;
-  const clear = c => { c.style.transition = c.style.transform = c.style.opacity = ''; };
+  const clear = c => { if (c) ['transition', 'transform', 'opacity', 'position', 'top', 'left', 'width', 'margin', 'zIndex', 'pointerEvents', 'boxShadow'].forEach(k => { c.style[k] = ''; }); };
+  const begin = () => {
+    const steps = stepsFor(), ps = steps[steps.indexOf(stepNow) - 1], c = st.c;
+    c.style.transition = 'none'; c.style.zIndex = '3'; c.style.boxShadow = '0 30px 60px -30px rgb(10 20 60 / .55)';
+    st.W = c.offsetWidth + 28;
+    if (ps && ps !== 'start'){ // השלב הקודם מוצב מימין לכרטיס, באותו גובה, ונכנס עם האצבע
+      const p = wzCard(ps), top = c.offsetTop, left = c.offsetLeft, width = c.offsetWidth; st.p = p; st.ps = ps;
+      // קודם מודדים ומוציאים מהזרימה, ורק אז מציגים. אחרת הכרטיס הקודם נכנס לרשת לרגע ודוחף את הנוכחי למטה
+      Object.assign(p.style, {position: 'absolute', top: top + 'px', left: left + 'px', width: width + 'px', margin: '0', transition: 'none', zIndex: '2', pointerEvents: 'none', transform: `translateX(${st.W}px)`});
+      p.classList.add('wz-peek', 'wz-noanim'); p.hidden = false;
+    }
+  };
+  const place = m => {
+    const k = Math.min(Math.abs(m), st.W) / st.W;
+    st.c.style.transform = `translateX(${m}px) scale(${1 - k * 0.06})`;
+    st.c.style.opacity = String(1 - k * 0.45);
+    if (st.p){ st.p.style.transform = `translateX(${Math.max(0, st.W + m)}px)`; st.p.style.opacity = String(0.55 + k * 0.45); }
+  };
   addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch' || stepNow === 'start' || st) return;
     const c = wzCard(stepNow);
@@ -2352,22 +2372,30 @@ function stepBack(){ const st = stepsFor(); goStep(st[Math.max(0, st.indexOf(ste
     if (!st.on){
       if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)){ st = null; return; } // גלילה רגילה
       if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-      st.on = true; st.c.style.transition = 'none';
+      st.on = true; begin();
     }
-    const m = dx < 0 ? dx : dx * 0.18, k = Math.min(Math.abs(m), 320) / 320; // לצד השני: התנגדות
-    st.c.style.transform = `translateX(${m}px) scale(${1 - k * 0.04})`;
-    st.c.style.opacity = String(1 - k * 0.55);
+    place(dx < 0 ? dx : dx * 0.18); // לצד השני: התנגדות
     st.v = (dx - st.last) / Math.max(1, performance.now() - (st.tl || st.t)); st.last = dx; st.tl = performance.now();
   }, {passive: true});
   const end = e => {
     if (!st || e.pointerId !== st.id) return;
     const s0 = st; st = null; if (!s0.on) return;
-    const dx = e.clientX - s0.x, go = dx < -90 || (dx < -50 && (s0.v || 0) < -0.5);
-    s0.c.style.transition = 'transform .3s var(--spring), opacity .3s ease';
-    if (go && e.type === 'pointerup'){
-      s0.c.style.transform = 'translateX(-115%) scale(.96)'; s0.c.style.opacity = '0';
-      setTimeout(() => { clear(s0.c); stepBack(); try { localStorage.setItem('wzSwiped', '1'); } catch (x){} }, 230);
-    } else { s0.c.style.transform = ''; s0.c.style.opacity = ''; setTimeout(() => clear(s0.c), 320); }
+    const dx = e.clientX - s0.x, go = e.type === 'pointerup' && (dx < -90 || (dx < -50 && (s0.v || 0) < -0.5));
+    const tr = 'transform .36s var(--spring), opacity .36s ease';
+    s0.c.style.transition = tr; if (s0.p) s0.p.style.transition = tr;
+    if (go){
+      s0.c.style.transform = `translateX(${-s0.W}px) scale(.94)`; s0.c.style.opacity = '0';
+      if (s0.p){ s0.p.style.transform = 'translateX(0)'; s0.p.style.opacity = '1'; }
+      setTimeout(() => {
+        clear(s0.c);
+        if (s0.p){ clear(s0.p); s0.p.classList.remove('wz-peek'); goStep(s0.ps, true, {instant: true}); } else stepBack();
+        try { localStorage.setItem('wzSwiped', '1'); } catch (x){}
+      }, 340);
+    } else {
+      s0.c.style.transform = ''; s0.c.style.opacity = '';
+      if (s0.p){ s0.p.style.transform = `translateX(${s0.W}px)`; s0.p.style.opacity = '.55'; }
+      setTimeout(() => { clear(s0.c); s0.c.style.zIndex = ''; if (s0.p){ s0.p.hidden = true; clear(s0.p); s0.p.classList.remove('wz-peek', 'wz-noanim'); } }, 380);
+    }
   };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
 })();
@@ -2479,19 +2507,20 @@ function wzSync(){
   const nx = wzCard('extra').querySelector('.wz-next');
   if (nx) nx.textContent = document.querySelector('#xrows .xrow') ? 'המשך' : 'אין לי, המשך';
 }
-function goStep(s, focus = true){
+function goStep(s, focus = true, opt = {}){
   const steps = stepsFor(), i = steps.indexOf(s), last = i === steps.length - 1, $ = id => document.getElementById(id);
   const prev = stepNow, oldCard = wzCard(prev), oldH = oldCard && !oldCard.hidden ? oldCard.offsetHeight : 0;
   stepNow = s;
-  document.querySelectorAll('.wz').forEach(c => { c.hidden = c.dataset.step !== s; });
+  document.querySelectorAll('.wz').forEach(c => { c.hidden = c.dataset.step !== s; if (c.hidden || !opt.instant) c.classList.remove('wz-noanim'); });
   const card = wzCard(s);
+  if (opt.instant) card.classList.add('wz-noanim');
   card.dataset.dir = steps.indexOf(s) < steps.indexOf(prev) ? 'back' : 'fwd';
   // העולם הכחול: מהשלב הראשון ועד התוצאה. חזרה למסך הפתיחה: המסך מתכווץ חזרה לכפתור
   const wasBlue = document.documentElement.classList.contains('wz-blue');
   document.documentElement.classList.toggle('wz-blue', s !== 'start');
   if (wasBlue && s === 'start') takeover($('wzStart'), false);
   // בלי קפיצת גובה: הכרטיס החדש נפתח מהגובה של הקודם
-  if (oldH && prev !== 'start' && s !== 'start' && !reduceMotion() && card.animate){
+  if (!opt.instant && oldH && prev !== 'start' && s !== 'start' && !reduceMotion() && card.animate){
     const newH = card.offsetHeight;
     if (Math.abs(newH - oldH) > 6){ card.style.overflow = 'hidden'; card.animate([{height: oldH + 'px'}, {height: newH + 'px'}], {duration: 420, easing: 'cubic-bezier(.2,.9,.25,1)'}).finished.then(() => { card.style.overflow = ''; }).catch(() => { card.style.overflow = ''; }); }
   }

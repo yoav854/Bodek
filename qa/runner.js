@@ -375,14 +375,24 @@
       $('wzStart').click();
       if (stepNow !== 'mode' || !html.classList.contains('wz-blue')) fails.push('אחרי התחל: ' + stepNow + ' כחול=' + html.classList.contains('wz-blue'));
       // החלקה במגע: גרירה שמאלה מחזירה שלב. גרירה קצרה או ימינה לא
-      goStep('role'); goStep('shifts');
+      goStep('role'); goStep('shifts'); await wait(520); // כמו משתמש: מחליקים אחרי שהשלב סיים להיכנס
       const card = wzCard('shifts'), h2 = card.querySelector('h2'), P = (t, x, y) => h2.dispatchEvent(new PointerEvent(t, {pointerType: 'touch', pointerId: 7, clientX: x, clientY: y, bubbles: true}));
       // כמו אצבע: אירוע כל 16 מילישניות
       const drag = async pts => { P('pointerdown', ...pts[0]); for (const q of pts.slice(1, -1)){ await wait(16); P('pointermove', ...q); } await wait(16); P('pointerup', ...pts[pts.length - 1]); await wait(450); };
-      await drag([[300, 200], [285, 201], [240, 202], [160, 203], [160, 203]]);
+      // באמצע הגרירה: השלב הקודם כבר על המסך, מימין, וזז עם האצבע
+      P('pointerdown', 300, 200); for (const x of [285, 260, 230]){ await wait(16); P('pointermove', x, 201); }
+      const peek = wzCard('role'), tx = v => parseFloat((v.match(/translateX\((-?[\d.]+)px/) || [0, NaN])[1]);
+      const p1 = tx(peek.style.transform), c1 = tx(card.style.transform);
+      if (peek.hidden || !(p1 > 0) || !(c1 < 0)) fails.push(`באמצע הגרירה: קודם מוסתר=${peek.hidden} קודם=${p1} נוכחי=${c1}`);
+      // הערה: כרום שקוף לא מריץ אנימציות CSS (הן נתקעות בפריים הראשון), ולכן "האם הכרטיס באמת זז על המסך" נבדק בכרום אמיתי (הסקיל payroll-demo)
+      if (Math.abs(peek.getBoundingClientRect().top - card.getBoundingClientRect().top) > 24) fails.push(`השלב הקודם לא באותו גובה: ${Math.round(peek.getBoundingClientRect().top)} מול ${Math.round(card.getBoundingClientRect().top)}`);
+      await wait(16); P('pointermove', 200, 202);
+      if (!(tx(peek.style.transform) < p1)) fails.push('השלב הקודם לא זז עם האצבע');
+      await wait(16); P('pointermove', 160, 203); await wait(16); P('pointerup', 160, 203); await wait(450);
       if (stepNow !== 'role') fails.push('החלקה שמאלה לא חזרה שלב: ' + stepNow);
       goStep('shifts'); await drag([[300, 200], [290, 200], [280, 200], [270, 200], [260, 200]]);
       if (stepNow !== 'shifts') fails.push('גרירה קצרה החזירה שלב');
+      if (!wzCard('role').hidden || wzCard('role').style.position) fails.push('אחרי גרירה קצרה השלב הקודם נשאר על המסך');
       await drag([[100, 200], [120, 200], [200, 200], [300, 200], [300, 200]]);
       if (stepNow !== 'shifts') fails.push('גרירה ימינה החזירה שלב');
       await drag([[300, 100], [302, 160], [250, 240], [200, 300], [200, 300]]);
