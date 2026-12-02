@@ -500,6 +500,7 @@ body:has(#sbOpen){padding-bottom:0}
 .tx-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;font-weight:500}
 .tx-item input{width:18px;height:18px;accent-color:var(--accent)}
 .tx-fixed{grid-template-columns:minmax(0,1fr) auto;background:var(--accent-soft);cursor:default}
+.tx-hint{display:block;font-size:.8rem;color:var(--muted);font-weight:400}
 .tx-item b{font-family:var(--display);color:var(--accent);white-space:nowrap;font-size:.88rem}
 .tx-item:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
 .tx-more{padding:2px 14px 10px;display:flex;flex-direction:column;gap:10px}
@@ -673,7 +674,7 @@ body:has(#sbOpen){padding-bottom:0}
           <label class="tx-item"><input type="checkbox" id="txSoldier" data-open="txSoldierBox"><span>השתחררתי מצה"ל או משירות לאומי בשלוש השנים האחרונות</span><b>1 או 2</b></label>
           <div class="tx-more fields" id="txSoldierBox" hidden>
             <label class="field wide" style="flex:2 1 280px"><span>כמה זמן שירתת?</span><select id="txSvc"><option value="">בחר</option><option value="2">מלא (גבר 23+ ח׳, אישה 22+, לאומי 24)</option><option value="1">חלקי (12 חודשים+, או שחרור רפואי)</option></select></label>
-            <label class="field"><span>חודש השחרור</span><input type="month" id="txDis"></label>
+            <label class="field"><span>תאריך שחרור</span><input type="date" id="txDis"></label>
           </div>
 
           <label class="tx-item"><input type="checkbox" id="txKids" data-open="txKidsBox"><span>יש לי ילדים עד גיל 18</span><b>לפי הגיל</b></label>
@@ -694,7 +695,7 @@ body:has(#sbOpen){padding-bottom:0}
             <label class="field"><span>החודש שבו קיבלת תעודת עולה</span><input type="month" id="txAliyah"></label>
           </div>
 
-          <label class="tx-item"><input type="checkbox" id="txDeg" data-open="txDegBox"><span>סיימתי תואר אקדמי או לימודי מקצוע</span><b>0.5 או 1</b></label>
+          <label class="tx-item"><input type="checkbox" id="txDeg" data-open="txDegBox"><span>סיימתי תואר אקדמי או לימודי מקצוע<small class="tx-hint">סטודנטים: הנקודה מגיעה רק מהשנה שאחרי סיום התואר, לא בזמן הלימודים</small></span><b>0.5 או 1</b></label>
           <div class="tx-more" id="txDegBox" hidden>
             <div id="txDegRows" class="vars"></div>
             <button type="button" class="linkish" id="txAddDeg">+ הוסף תואר</button>
@@ -2181,7 +2182,7 @@ function taxPoints(ym){
   if (txOn('txWoman')) parts.push(['אישה', 0.5]);
   if (txOn('txSoldier')){
     const svc = Number($('txSvc').value), d = ymNum($('txDis').value);
-    if (!svc || !d) problem = problem || 'בחייל משוחרר: בחר כמה זמן שירתת, ואת חודש השחרור.';
+    if (!svc || !d) problem = problem || 'בחייל משוחרר: בחר כמה זמן שירתת, ואת תאריך השחרור.';
     else { const n = N - d; add('חייל/ת משוחרר/ת', n >= 1 && n <= 36 ? svc : 0, n < 1 ? 'מתחיל בחודש שאחרי השחרור' : 'עברו 36 חודשים מהשחרור'); }
   }
   if (txOn('txKids')){

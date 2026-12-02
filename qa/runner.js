@@ -207,7 +207,7 @@
       if (!/נטו צפוי/.test(res.innerText) || !/9,792\.48|9792\.48/.test(res.innerText)) fails.push('הכסף לא מוצג: ' + res.innerText.slice(0, 120));
       const before = netEl && netEl.textContent;
       // נקודות הזיכוי מגיעות משלב מס הכנסה: חייל משוחרר, שירות מלא, השתחרר ביוני 2026
-      $('txSoldier').checked = true; $('txSvc').value = '2'; $('txDis').value = '2026-06';
+      $('txSoldier').checked = true; $('txSvc').value = '2'; $('txDis').value = '2026-06-15';
       shiftsSummary();
       const res2 = $('result'), net2 = res2.querySelector('[data-slip="net"]');
       if (!net2 || net2.textContent === before || net2.textContent !== fmt(X.net(4.25))) fails.push(`נטו לא לפי נקודות השלב: ${before} → ${net2 && net2.textContent}`);
@@ -329,10 +329,10 @@
       if (T('2026-11') !== 2.25) fails.push('בסיס ' + T('2026-11'));
       $('txWoman').checked = true; if (T('2026-11') !== 2.75) fails.push('אישה ' + T('2026-11')); $('txWoman').checked = false;
       // חייל משוחרר: מהחודש שאחרי השחרור, 36 חודשים
-      $('txSoldier').checked = true; $('txSvc').value = '1'; $('txDis').value = '2026-11';
+      $('txSoldier').checked = true; $('txSvc').value = '1'; $('txDis').value = '2026-11-20';
       if (T('2026-11') !== 2.25) fails.push('חייל בחודש השחרור'); if (T('2026-12') !== 3.25) fails.push('חייל חודש אחרי');
       if (T('2029-11') !== 3.25 || T('2029-12') !== 2.25) fails.push('חייל אחרי 36 חודשים: ' + T('2029-11') + '/' + T('2029-12'));
-      $('txDis').value = ''; if (!/חודש השחרור/.test(taxPoints('2026-11').problem)) fails.push('חייל בלי חודש לא נחסם'); $('txSoldier').checked = false;
+      $('txDis').value = ''; if (!/תאריך השחרור/.test(taxPoints('2026-11').problem)) fails.push('חייל בלי חודש לא נחסם'); $('txSoldier').checked = false;
       // ילדים: אב לילד בשנת לידה ולילד בן 8 = 2.5 + 1; אם = 2.5 + 2; ילד עם מוגבלות +2; הורה יחיד +1
       $('txKids').checked = true; const k1 = addKidRow(), k2 = addKidRow(); k1.querySelector('.kYear').value = '2026'; k2.querySelector('.kYear').value = '2018';
       if (T('2026-11') !== 2.25 + 3.5) fails.push('אב, ילדים ' + T('2026-11'));
