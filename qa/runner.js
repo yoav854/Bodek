@@ -176,7 +176,7 @@
       if (seen.some(u => !u.startsWith('https://nominatim.openstreetmap.org/'))) fails.push('כתובת נשלחה למקום אחר');
       // חישוב משמרות מציג את הנסיעות
       $('trHome').value = 'בית בדיקה 1'; $('trAge').value = '22'; await calcTravel();
-      mode = 'shifts'; shiftsSummary(); if (!/נסיעות/.test($('result').innerText) || !/210\.00 ₪ נסיעות בחודש/.test($('result').innerText)) fails.push('סיכום המשמרות בלי נסיעות');
+      mode = 'shifts'; shiftsSummary(); if (!/210\.00 ₪ נסיעות בחודש/.test($('result').textContent) || ![...$('result').querySelectorAll('.slipform tr')].some(r => /^נסיעות/.test(r.cells[0].textContent) && /210\.00/.test(r.textContent))) fails.push('סיכום המשמרות בלי נסיעות (בפירוט ובשורת התלוש)');
       mode = 'slip'; $('result').innerHTML = '';
       document.querySelector('.pick[data-travel="none"]').click(); if (getProfile().travel) fails.push('אין נסיעות אבל נשאר בפרופיל');
       travelMode = ''; travelEst = null; $('trHome').value = $('trWork').value = $('trAge').value = ''; $('trOut').innerHTML = '';
@@ -209,6 +209,23 @@
       if (!soldier) fails.push('אין בחירה של נקודות זיכוי'); else { soldier.checked = true; soldier.dispatchEvent(new Event('change')); }
       if (!netEl || netEl.textContent === before || netEl.textContent !== fmt(X.net(4.25))) fails.push(`נטו לא התעדכן בסימון: ${before} → ${netEl && netEl.textContent}`);
       if (res.querySelectorAll('.slip-pts input').length !== 3) fails.push('צריכות להיות 3 נקודות לבחירה');
+      // 5ז. התלוש כטופס: כותרת וחותמת "לא תלוש רשמי", בלי שם מעסיק, סכומים שמתיישבים, והדפסה של התלוש בלבד
+      const f = res.querySelector('.slipform'), num = t => parseFloat(String(t).replace(/[^\d.]/g, ''));
+      if (!f) fails.push('אין טופס תלוש'); else {
+        if (!/תלוש שכר צפוי/.test(f.textContent) || !/לא תלוש רשמי/.test(f.textContent)) fails.push('בטופס חסרים הכותרת או "לא תלוש רשמי"');
+        if (/רשף|MED ONE|מד וואן/i.test(f.textContent)) fails.push('שם מעסיק בטופס');
+        const g = num(f.querySelector('.sf-cols tfoot td.n').textContent), d = num(f.querySelector('.sf-sum [data-slip="ded"]').textContent), n = num(f.querySelector('.sf-sum [data-slip="net"]').textContent);
+        if (Math.abs(g - d - n) > 0.011) fails.push(`ברוטו פחות ניכויים לא שווה נטו: ${g} - ${d} ≠ ${n}`);
+        const payRows = [...f.querySelectorAll('.sf-cols section:first-child tbody tr')].reduce((a, r) => a + num(r.cells[3].textContent), 0);
+        if (Math.abs(payRows - g) > 0.011) fails.push(`סכום שורות התשלום ${payRows} ≠ ברוטו ${g}`);
+        if (num(f.querySelector('[data-slip="pts"]').textContent) !== 4.25) fails.push('נקודות הזיכוי בטופס לא התעדכנו');
+        const realPrint = window.print; let printed = 0; window.print = () => { printed++; };
+        res.querySelector('.slip-print').click();
+        const ps = document.getElementById('printSlip');
+        if (printed !== 1 || !ps || !ps.querySelector('.slipform') || !document.documentElement.classList.contains('ps')) fails.push('כפתור ההדפסה לא הכין את התלוש להדפסה');
+        window.print = realPrint; dispatchEvent(new Event('afterprint'));
+        if (document.getElementById('printSlip') || document.documentElement.classList.contains('ps')) fails.push('אחרי ההדפסה העותק נשאר');
+      }
       mode = 'slip'; res.innerHTML = ''; ['morning', 'noon', 'night', 'motzash'].forEach(t => setCount(t, 0)); cm.value = cm0;
       fails.length ? bad('מסך', 'חישוב משמרות: כסף', 'גבוה', fails.join('; '), 'לבדוק את expectedSlip() ו-slipHtml()') : ok('מסך', 'חישוב משמרות: ברוטו, ניכויים, נטו, הפקדות, ונקודות זיכוי שמעדכנות את הנטו');
     }

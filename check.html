@@ -438,6 +438,62 @@ body:has(#sbOpen){padding-bottom:0}
 @media (max-width:640px){.picks,.c-role .roles{grid-template-columns:1fr}.xrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.xrow>.field.wide{grid-column:1/3}.xrow .del{grid-column:3}}
 @media (prefers-reduced-motion:no-preference){.bento>.wz:not([hidden]){animation:wzIn .28s var(--ease) both}.wz-bar b{transition:width var(--t-med) var(--ease)}}
 @keyframes wzIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* התלוש הצפוי כטופס (payroll-demo) */
+#result>.slipform{background:#fff;border:1.5px solid var(--forest);border-radius:18px;overflow:hidden;box-shadow:0 18px 34px -24px rgb(20 45 55 / .4);font-variant-numeric:tabular-nums}
+.sf-head{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--forest);color:#fff;padding:14px 18px}
+.sf-title{font:700 1.3rem/1.2 var(--display);color:#fff}
+.sf-sub{color:var(--mint-2);font-weight:600}
+.sf-stamp{border:1.5px solid var(--mint-2);color:var(--mint-2);border-radius:8px;padding:4px 10px;font-size:.78rem;font-weight:700;line-height:1.35;text-align:center;flex:none}
+.sf-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:0;border-bottom:1.5px solid var(--forest)}
+.sf-info>div{padding:8px 14px;border-inline-start:1px solid var(--line)}
+.sf-info>div:first-child{border-inline-start:0}
+.sf-info dt{font-size:.75rem;color:var(--muted)}
+.sf-info dd{margin:0;font-weight:700}
+.sf-cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.sf-cols>section{padding:12px 16px 14px}
+.sf-cols>section+section{border-inline-start:1.5px solid var(--forest)}
+.slipform h4{margin:0 0 6px;font:700 .95rem/1.3 var(--display);color:var(--forest);background:var(--accent-soft);border-radius:6px;padding:4px 8px}
+.slipform h4:not(:first-child){margin-top:12px}
+.slipform table{width:100%;border-collapse:collapse;font-size:.9rem}
+.slipform th{font-size:.75rem;color:var(--muted);font-weight:600;text-align:start;padding:4px 6px;border-bottom:1px solid var(--line)}
+.slipform td{padding:5px 6px;border-bottom:1px solid var(--line)}
+.slipform .n{text-align:end;white-space:nowrap}
+.slipform tfoot td{font-weight:800;border-top:1.5px solid var(--forest);border-bottom:0}
+.sf-sum{display:grid;grid-template-columns:1fr 1fr 1.3fr;border-top:1.5px solid var(--forest);border-bottom:1.5px solid var(--forest)}
+.sf-sum>div{display:flex;flex-direction:column;padding:10px 16px;border-inline-start:1px solid var(--line)}
+.sf-sum>div:first-child{border-inline-start:0}
+.sf-sum span{font-size:.8rem;color:var(--muted)}
+.sf-sum b{font:700 1.15rem/1.3 var(--display)}
+.sf-sum .sf-net{background:var(--forest);color:#fff}
+.sf-sum .sf-net span{color:var(--mint-2)}
+.sf-sum .sf-net b{font-size:1.45rem;color:#fff}
+.sf-sum b span{color:inherit!important;font-size:inherit!important}
+.sf-emp{padding:12px 16px}
+.sf-foot{margin:0;padding:8px 16px 14px;font-size:.78rem;color:var(--muted)}
+#result>.slip-tools{display:flex;flex-direction:column;gap:12px}
+.slip-print{align-self:flex-start;background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
+.slip-pts{display:flex;flex-direction:column;gap:8px}
+.slip-how .sf-how{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+#printSlip{display:none}
+@media (max-width:700px){
+  .sf-cols{grid-template-columns:1fr}
+  .sf-cols>section+section{border-inline-start:0;border-top:1.5px solid var(--forest)}
+  .sf-sum{grid-template-columns:1fr 1fr}
+  .sf-sum .sf-net{grid-column:1/-1;border-inline-start:0}
+  .sf-head{padding:12px 14px}.sf-cols>section,.sf-emp{padding:10px 12px}
+  .slipform table{font-size:.84rem}.slipform td{padding:5px 4px}
+}
+@media print{
+  @page{size:A4;margin:12mm}
+  html.ps body>*:not(#printSlip){display:none!important}
+  html.ps #printSlip{display:block!important}
+  html.ps body{background:#fff!important;padding:0!important}
+  #printSlip .slipform{box-shadow:none;border-radius:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:12px}
+  #printSlip .sf-cols{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+  #printSlip .sf-cols>section+section{border-inline-start:1.5px solid var(--forest);border-top:0}
+  #printSlip .sf-sum{grid-template-columns:1fr 1fr 1.3fr}
+  #printSlip .sf-sum .sf-net{grid-column:auto;border-inline-start:1px solid var(--line)}
+}
 </style>
 <script>try{if(sessionStorage.getItem("bodekFlood")){document.documentElement.className+=" fl-in";setTimeout(function(){document.documentElement.classList.remove("fl-in")},2500)}}catch(e){}</script>
 </head>
@@ -2021,66 +2077,97 @@ function expectedSlip(sh, PR, ym){
   const net = points => r2(gross - bl - tax(points) - pensEe - kerenEe);
   return {R, lines, missing, regH, hvH, havraa, money, travel, pay, gross, pensEe, pensEr, sev, kerenBase, kerenEe, kerenEr, bl, tax, net};
 }
-function slipHtml(X){
+/* התלוש הצפוי כטופס של תלוש (הסקיל payroll-demo): כותרת, נתוני העובד, תשלומים, ניכויי חובה וקופות, נטו, והפרשות המעסיק.
+   בלי שם מעסיק ובלי לוגו, ועם "הערכה, לא תלוש רשמי", כדי שלא יוצג כתלוש אמיתי */
+function slipHtml(X, info){
   const R = X.R, p = x => String(Math.round(x * 10000) / 100) + '%', P0 = R.basePoints;
-  const row = (a, b, c, d) => `<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td><td class="n">${d}</td></tr>`;
-  const pays = X.lines.map(l => row(esc(l.name), l.qty != null ? fmtH(l.qty) : '', l.rate != null ? fmt(l.rate) : '', fmt(l.amount) + ' ₪'))
-    .concat(X.havraa ? [row('הבראה', fmtH(X.hvH), fmt(R.havraaPerHour), fmt(X.havraa) + ' ₪')] : [])
-    .concat(X.money ? [row('כסף נוסף (החזרים ובונוסים)', '', '', fmt(X.money) + ' ₪')] : [])
-    .concat(X.travel ? [row('נסיעות', '', '', fmt(X.travel) + ' ₪')] : []);
-  return `
-    <div style="display:flex;flex-direction:column;gap:8px"><h3>התלוש הצפוי: תשלומים</h3><div class="tbl-wrap"><table><thead><tr><th>רכיב</th><th class="n">כמות</th><th class="n">תעריף</th><th class="n">סכום</th></tr></thead><tbody>
-      ${pays.join('')}<tr><td><b>ברוטו</b></td><td></td><td></td><td class="n"><b>${fmt(X.gross)} ₪</b></td></tr></tbody></table></div></div>
-    <div style="display:flex;flex-direction:column;gap:8px"><h3>ניכויים</h3><div class="tbl-wrap"><table><tbody>
-      <tr><td>מס הכנסה</td><td class="n" data-slip="tax">${fmt(X.tax(P0))} ₪</td></tr>
-      <tr><td>ביטוח לאומי ובריאות</td><td class="n">${fmt(X.bl)} ₪</td></tr>
-      <tr><td>פנסיה, החלק שלך (${p(R.pensionEmployee)}${X.travel ? ', ועל הנסיעות ' + p(R.pensionTravel) : ''})</td><td class="n">${fmt(X.pensEe)} ₪</td></tr>
-      <tr><td>קרן השתלמות, החלק שלך (${p(R.kerenEmployee)})</td><td class="n">${fmt(X.kerenEe)} ₪</td></tr>
-    </tbody></table></div></div>
-    <div class="verdict ok"><span class="big">נטו צפוי: <span data-slip="net">${fmt(X.net(P0))}</span> ₪</span><span>ברוטו ${fmt(X.gross)} ₪, פחות הניכויים. לפי <span data-slip="pts">${fmtH(P0)}</span> נקודות זיכוי.</span></div>
-    <div style="display:flex;flex-direction:column;gap:8px"><h3>המעסיק מפקיד בשבילך (לא בנטו)</h3><div class="tbl-wrap"><table><tbody>
-      <tr><td>פנסיה (${p(R.pensionEmployer)})</td><td class="n">${fmt(X.pensEr)} ₪</td></tr>
-      <tr><td>פיצויים (${p(R.severance)}, ועל שעות נוספות ושבת ${p(R.severanceExtras)})</td><td class="n">${fmt(X.sev)} ₪</td></tr>
-      <tr><td>קרן השתלמות (${p(R.kerenEmployer)} מ-${fmt(X.kerenBase)} ₪)</td><td class="n">${fmt(X.kerenEr)} ₪</td></tr>
-    </tbody></table></div></div>
-    <div class="slip-pts" style="display:flex;flex-direction:column;gap:8px"><h3>נקודות זיכוי (אפשר לסמן כמה)</h3>
-      <p class="note">סמן את מה שרשום בטופס 101 אצל המעסיק. המס והנטו מתעדכנים מיד. תושב/ת ישראל (${fmtH(P0)}) נכלל תמיד.</p>
+  const row = (a, b, c, d, attr = '') => `<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td><td class="n"${attr}>${d}</td></tr>`;
+  const row2 = (a, d, attr = '') => `<tr><td>${a}</td><td class="n"${attr}>${d}</td></tr>`;
+  const pays = X.lines.map(l => row(esc(l.name), l.qty != null ? fmtH(l.qty) : '', l.rate != null ? fmt(l.rate) : '', fmt(l.amount)))
+    .concat(X.havraa ? [row('הבראה', fmtH(X.hvH), fmt(R.havraaPerHour), fmt(X.havraa))] : [])
+    .concat(X.money ? [row('כסף נוסף (החזרים ובונוסים)', '', '', fmt(X.money))] : [])
+    .concat(X.travel ? [row('נסיעות', '', '', fmt(X.travel))] : []);
+  const ded = pts => r2(X.tax(pts) + X.bl + X.pensEe + X.kerenEe);
+  const facts = [['חודש', esc(info.month)], ['תפקיד', esc(info.role)], info.rate ? ['שכר לשעה', fmt(info.rate) + ' ₪'] : null,
+    ['משמרות', fmtH(info.count)], ['שעות', fmtH(info.hours)], ['נקודות זיכוי', `<span data-slip="pts">${fmtH(P0)}</span>`]].filter(Boolean);
+  return `<article class="slipform" aria-label="התלוש הצפוי">
+    <header class="sf-head"><div><h3 class="sf-title">תלוש שכר צפוי</h3><span class="sf-sub">${esc(info.month)}</span></div>
+      <span class="sf-stamp">הערכה לפי השעות שהזנת<br>לא תלוש רשמי</span></header>
+    <dl class="sf-info">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    <div class="sf-cols">
+      <section><h4>תשלומים</h4><table><thead><tr><th>תיאור</th><th class="n">כמות</th><th class="n">תעריף</th><th class="n">סכום</th></tr></thead><tbody>${pays.join('')}</tbody>
+        <tfoot><tr><td>סה"כ תשלומים</td><td></td><td></td><td class="n">${fmt(X.gross)}</td></tr></tfoot></table></section>
+      <section><h4>ניכויי חובה</h4><table><tbody>
+          ${row2('מס הכנסה', fmt(X.tax(P0)), ' data-slip="tax"')}${row2('ביטוח לאומי ובריאות', fmt(X.bl))}</tbody></table>
+        <h4>קופות</h4><table><tbody>
+          ${row2(`פנסיה, עובד (${p(R.pensionEmployee)}${X.travel ? ', נסיעות ' + p(R.pensionTravel) : ''})`, fmt(X.pensEe))}${row2(`קרן השתלמות, עובד (${p(R.kerenEmployee)})`, fmt(X.kerenEe))}</tbody>
+          <tfoot><tr><td>סה"כ ניכויים</td><td class="n" data-slip="ded">${fmt(ded(P0))}</td></tr></tfoot></table></section>
+    </div>
+    <div class="sf-sum"><div><span>ברוטו</span><b>${fmt(X.gross)} ₪</b></div><div><span>ניכויים</span><b><span data-slip="ded">${fmt(ded(P0))}</span> ₪</b></div>
+      <div class="sf-net"><span>נטו צפוי</span><b><span data-slip="net">${fmt(X.net(P0))}</span> ₪</b></div></div>
+    <section class="sf-emp"><h4>הפרשות המעסיק (לא חלק מהנטו)</h4><table><tbody>
+      ${row2(`פנסיה (${p(R.pensionEmployer)})`, fmt(X.pensEr))}${row2(`פיצויים (${p(R.severance)}, על שעות נוספות ושבת ${p(R.severanceExtras)})`, fmt(X.sev))}${row2(`קרן השתלמות (${p(R.kerenEmployer)} מ-${fmt(X.kerenBase)} ₪)`, fmt(X.kerenEr))}
+    </tbody></table></section>
+    <p class="sf-foot">חושב לפי ${esc(R.label)}. הערכה בלבד: לא כולל דמי טיפול לארגון העובדים (בדרך כלל עד 0.8%), ובתלוש עצמו ייתכנו הבדלי עיגול של אגורות.${X.missing.length ? ` לא חושבו שעות של ${X.missing.map(esc).join(', ')}, כי לא הוקלד להן שכר לשעה.` : ''} tlushi.vercel.app</p>
+  </article>
+  <div class="slip-tools">
+    <button type="button" class="btn slip-print">הדפס או שמור PDF</button>
+    <div class="slip-pts"><h3>נקודות זיכוי (אפשר לסמן כמה)</h3>
+      <p class="note">סמן את מה שרשום בטופס 101 אצל המעסיק. המס והנטו בתלוש מתעדכנים מיד. תושב/ת ישראל (${fmtH(P0)}) נכלל תמיד.</p>
       ${EXTRA_POINTS.map(([id, name, n]) => `<label class="tr-rail"><input type="checkbox" data-pts="${n}" data-id="${id}"> ${esc(name)}: ${fmtH(n)} נקודות (${fmt(n * R.creditPoint)} ₪ בחודש)</label>`).join('')}
     </div>
-    <p class="note">הערכה לפי חוקי הענף. לא כולל דמי טיפול לארגון העובדים (בדרך כלל עד 0.8%), ובתלוש עצמו ייתכנו הבדלי עיגול של אגורות.${X.missing.length ? ` לא חושבו שעות של ${X.missing.map(esc).join(', ')}, כי לא הוקלד להן שכר לשעה.` : ''}</p>`;
+  </div>`;
 }
-// סימון נקודות זיכוי: המס והנטו מחושבים מחדש
+// סימון נקודות זיכוי: המס, סך הניכויים והנטו מחושבים מחדש
 function bindSlipPoints(el, X){
-  const boxes = [...el.querySelectorAll('.slip-pts input')];
+  const boxes = [...el.querySelectorAll('.slip-pts input')], set = (k, v) => el.querySelectorAll(`[data-slip="${k}"]`).forEach(n => { n.textContent = v; });
   const upd = () => {
     const pts = X.R.basePoints + boxes.filter(b => b.checked).reduce((a, b) => a + Number(b.dataset.pts), 0);
-    el.querySelector('[data-slip="tax"]').textContent = fmt(X.tax(pts)) + ' ₪';
-    el.querySelectorAll('[data-slip="net"]').forEach(n => { n.textContent = fmt(X.net(pts)); });
-    el.querySelector('[data-slip="pts"]').textContent = fmtH(pts);
+    set('tax', fmt(X.tax(pts))); set('net', fmt(X.net(pts))); set('pts', fmtH(pts));
+    set('ded', fmt(r2(X.tax(pts) + X.bl + X.pensEe + X.kerenEe)));
   };
   boxes.forEach(b => b.addEventListener('change', upd));
+  const pb = el.querySelector('.slip-print'); if (pb) pb.addEventListener('click', () => printSlip());
 }
-/* חישוב משמרות (בלי תלוש): סיכום השעות לפי סוג, והתלוש הצפוי: ברוטו, ניכויים, נטו והפקדות */
+// הדפסה: רק התלוש, בעותק נפרד בסוף הדף. בדפדפן זה גם "שמור כ-PDF"
+function prepareSlipPrint(){
+  const f = document.querySelector('#result .slipform');
+  if (!f) return false;
+  const old = document.getElementById('printSlip'); if (old) old.remove();
+  const p = document.createElement('div'); p.id = 'printSlip'; p.appendChild(f.cloneNode(true));
+  document.body.appendChild(p); document.documentElement.classList.add('ps');
+  return true;
+}
+function printSlip(){
+  if (!prepareSlipPrint()) return;
+  const done = () => { document.documentElement.classList.remove('ps'); const p = document.getElementById('printSlip'); if (p) p.remove(); removeEventListener('afterprint', done); };
+  addEventListener('afterprint', done);
+  window.print();
+}
+/* חישוב משמרות (בלי תלוש): התלוש הצפוי בראש, ומתחתיו "איך זה חושב": השעות לפי סוג, הכסף הנוסף והנסיעות */
 function shiftsSummary(){
   const sh = currentShifts(), S = summarize(sh), E = expectedHours(sh), PR = getProfile(), ym = document.getElementById('calMonth').value;
   const rows = [['שעות רגילות', '100%', E.h100], ['שעות רמ"ש', 'תעריף אחיד', E.r], ['שעה נוספת ראשונה ושנייה במשמרת', '125%', E.h125], ['שעה נוספת שלישית והלאה', '150%', E.h150],
     ['שעות בשבת ובחג', '150%', E.sh150], ['שעה נוספת ראשונה ושנייה בשבת', '175%', E.sh175], ['שעה נוספת שלישית והלאה בשבת', '200%', E.sh200]].filter(r => r[2]);
   const money = PR.vars, mSum = r2(money.reduce((a, v) => a + v.unit * v.qty, 0));
   const used = shiftGroups(sh).map(g => `${g.n} × ${g.t.kind === 'guard' ? '' : KIND_NAME[g.t.kind] + ', '}${splitWhy(g.t.base, g.h, g.pre)}`);
-  const X = expectedSlip(sh, PR, ym);
+  const X = expectedSlip(sh, PR, ym), R0 = rulesFor(ym || '1900-01');
+  const rate = PR.role === 'lead' ? PR.leadRate : R0 ? R0.roleRates[PR.role] : 0;
   const el = document.getElementById('result');
   el.dataset.kind = 'result'; el.hidden = false;
+  const how = `
+      <div class="sf-how"><h3>השעות שלך לפי סוג</h3><div class="tbl-wrap"><table><thead><tr><th>סוג השעה</th><th class="n">שעות</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td>${esc(r[0])} <span class="note">(${esc(r[1])})</span></td><td class="n">${fmtH(r[2])}</td></tr>`).join('')}
+      </tbody></table></div><p class="note">איך זה חושב: ${used.map(esc).join(' · ')}. משמרת יום לפי 8 שעות רגילות (שבוע של 6 ימים).</p></div>
+      ${money.length ? `<div class="sf-how"><h3>כסף נוסף, בלי שעות נוספות</h3><div class="tbl-wrap"><table><thead><tr><th>סיבה</th><th class="n">חישוב</th><th class="n">סכום</th></tr></thead><tbody>
+        ${money.map(v => `<tr><td>${esc(v.name)}</td><td class="n">${fmt(v.unit)} × ${fmtH(v.qty)}</td><td class="n">${fmt(r2(v.unit * v.qty))} ₪</td></tr>`).join('')}
+        <tr><td><b>סך הכל</b></td><td></td><td class="n"><b>${fmt(mSum)} ₪</b></td></tr></tbody></table></div></div>` : ''}
+      ${PR.travel ? `<div class="sf-how"><h3>נסיעות</h3>${travelHtml(PR.travel)}</div>` : ''}`;
   el.innerHTML = `
-    <div style="display:flex;flex-direction:column;gap:2px"><h2>המשמרות של ${esc(ym ? ymLabel(ym) : '')}</h2><p class="note">חושב כ${esc(KIND_NAME[PR.role])} · לפי ${esc((rulesFor(ym || '1900-01') || {label: ''}).label)}</p></div>
-    <div class="verdict ok"><span class="big">${S.count} משמרות, ${fmtH(S.hours)} שעות</span><span>${X ? `ברוטו צפוי ${fmt(X.gross)} ₪, נטו צפוי <span data-slip="net">${fmt(X.net(X.R.basePoints))}</span> ₪. הפירוט של התלוש הצפוי למטה.` : 'אין כללים לחודש הזה, ולכן אין חישוב כסף.'}</span></div>
-    <div style="display:flex;flex-direction:column;gap:8px"><h3>השעות שלך לפי סוג</h3><div class="tbl-wrap"><table><thead><tr><th>סוג השעה</th><th class="n">שעות</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td>${esc(r[0])} <span class="note">(${esc(r[1])})</span></td><td class="n">${fmtH(r[2])}</td></tr>`).join('')}
-    </tbody></table></div><p class="note">איך זה חושב: ${used.map(esc).join(' · ')}. משמרת יום לפי 8 שעות רגילות (שבוע של 6 ימים).</p></div>
-    ${money.length ? `<div style="display:flex;flex-direction:column;gap:8px"><h3>כסף נוסף, בלי שעות נוספות</h3><div class="tbl-wrap"><table><thead><tr><th>סיבה</th><th class="n">חישוב</th><th class="n">סכום</th></tr></thead><tbody>
-      ${money.map(v => `<tr><td>${esc(v.name)}</td><td class="n">${fmt(v.unit)} × ${fmtH(v.qty)}</td><td class="n">${fmt(r2(v.unit * v.qty))} ₪</td></tr>`).join('')}
-      <tr><td><b>סך הכל</b></td><td></td><td class="n"><b>${fmt(mSum)} ₪</b></td></tr></tbody></table></div></div>` : ''}
-    ${PR.travel ? `<div style="display:flex;flex-direction:column;gap:8px"><h3>נסיעות</h3>${travelHtml(PR.travel)}</div>` : ''}
-    ${X ? slipHtml(X) : ''}`;
+    <div style="display:flex;flex-direction:column;gap:2px"><h2>התלוש הצפוי שלך</h2><p class="note">${S.count} משמרות, ${fmtH(S.hours)} שעות ב${esc(ym ? ymLabel(ym) : '')} · חושב כ${esc(KIND_NAME[PR.role])}</p></div>
+    ${X ? slipHtml(X, {month: ym ? ymLabel(ym) : '', role: KIND_NAME[PR.role], rate, count: S.count, hours: S.hours})
+      : `<div class="verdict ok"><span class="big">${S.count} משמרות, ${fmtH(S.hours)} שעות</span><span>אין כללים לחודש הזה, ולכן אין חישוב כסף.</span></div>`}
+    <details class="others slip-how"${X ? '' : ' open'}><summary>איך זה חושב: השעות, הכסף הנוסף והנסיעות</summary>${how}</details>`;
   if (X) bindSlipPoints(el, X);
 }
 document.getElementById('go').addEventListener('click', () => {
