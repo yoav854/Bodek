@@ -297,6 +297,8 @@ details.others>.slot,details.others>.vars,details.others>.note,details.others>te
 @media (min-width:1000px){#result>div:not(.checks):has(>.bar){grid-column:span 6}#result>div:not(.checks):has(>.tbl-wrap){grid-column:span 6}}
 .bar{border-radius:99px}
 #rulesBox{padding:22px 8px 72px;color:var(--muted)}
+.rules-more summary{cursor:pointer;font:700 1rem/1.4 var(--display);color:var(--ink);width:max-content}
+html.wz-blue .rules-more summary{color:#fff}
 body:has(#sbOpen){padding-bottom:0}
 /* the help bubble in the same colours */
 .sb-bubble{background:var(--forest);color:#fff}
@@ -512,6 +514,10 @@ body:has(#sbOpen){padding-bottom:0}
 :root{--wzb:radial-gradient(85% 70% at 6% 0%,rgb(120 178 255 / .85) 0%,rgb(120 178 255 / 0) 60%),radial-gradient(90% 85% at 100% 100%,rgb(23 62 190 / .9) 0%,rgb(23 62 190 / 0) 65%),linear-gradient(165deg,#2f6fe9 0%,#2b6be8 45%,#2563eb 100%);--wzb-solid:#2b6be8;--spring:cubic-bezier(.2,.9,.25,1)}
 .wz[data-step=start]{display:flex;flex-direction:column;min-height:min(70svh,640px);align-items:center;justify-content:center;text-align:center;gap:22px}
 .wz[data-step=start] .note{max-width:46ch}
+.wz-how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;align-self:center;text-align:start;counter-reset:s}
+.wz-how li{counter-increment:s;display:flex;align-items:center;gap:12px;font-size:1.08rem;color:var(--ink)}
+.wz-how li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font:700 .95rem/1 var(--display)}
+.wz-safe{font-size:.86rem}
 .wz-go1{align-self:center}
 #wzStart{width:clamp(150px,36vw,188px);aspect-ratio:1;border-radius:50%;padding:0;display:grid;place-items:center;position:relative;isolation:isolate;
   background:var(--wzb)!important;border:0!important;color:#fff;font:700 clamp(1.5rem,3.6vw,1.9rem)/1 var(--display);letter-spacing:.01em;
@@ -599,7 +605,6 @@ html.wz-blue #result>.slipform{border-color:#0f1f4d}
   <main class="main" id="pageMain" tabindex="-1">
     <header class="top">
       <h1>בדיקת <em>תלוש</em></h1>
-      <p class="lead">עוברים שלב אחרי שלב: התפקיד, המשמרות, כסף נוסף והתלוש. הקובץ נקרא על המכשיר שלך ולא עולה לשרת.</p>
     </header>
 
     <div class="bento">
@@ -610,8 +615,13 @@ html.wz-blue #result>.slipform{border-color:#0f1f4d}
       </div>
 
       <section class="card wz" data-step="start" aria-labelledby="sStart">
-        <h2 id="sStart" tabindex="-1">בודקים בכמה שלבים קצרים</h2>
-        <p class="note">בכל שלב שאלה אחת, ואי אפשר להמשיך בלי למלא אותה. כך שום פרט לא נשכח. בסוף רואים מה תקין ומה חסר, עם סכום והסבר.</p>
+        <h2 id="sStart" tabindex="-1">איך זה עובד</h2>
+        <ol class="wz-how">
+          <li>לוחצים על "התחל"</li>
+          <li>עונים על שאלה בכל שלב</li>
+          <li>מקבלים תוצאה עם סכום והסבר</li>
+        </ol>
+        <p class="note wz-safe">הקבצים נשארים במכשיר שלך</p>
         <button class="primary wz-go1" id="wzStart" type="button"><span class="lbl">התחל</span></button>
       </section>
 
@@ -1539,9 +1549,9 @@ function renderResult(slip, res, isExample){
 }
 function renderRules(){
   const R = RULESETS[RULESETS.length - 1];
-  document.getElementById('rulesBox').innerHTML = `<h3>לפי מה בודקים</h3><ul>${R.sources.map(s => `<li>${esc(s[0])}. <span>${esc(s[1])}${s[2] ? '' : ' (לא אומת)'}</span></li>`).join('')}</ul>
-  <p>זה מידע כללי ולא ייעוץ משפטי. במקרה של ספק, פנה למחלקת השכר או לארגון העובדים.</p>
-  <p>התלוש, היומן ודוח השעות נקראים רק במכשיר שלך, ולא נשלחים לשום מקום. לסטטיסטיקה נשמרים רק חודש התלוש, האם נמצא פער והסכום, בלי שם ובלי פרטים מזהים. <a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a></p>`;
+  document.getElementById('rulesBox').innerHTML = `<details class="rules-more"><summary>לפי מה בודקים</summary><ul>${R.sources.map(s => `<li>${esc(s[0])}. <span>${esc(s[1])}${s[2] ? '' : ' (לא אומת)'}</span></li>`).join('')}</ul></details>
+  <p>מידע כללי, לא ייעוץ משפטי. בספק: מחלקת השכר או ארגון העובדים.</p>
+  <p>הקבצים נשארים במכשיר שלך. לסטטיסטיקה נשמרים רק החודש והפער, בלי פרטים מזהים. <a href="privacy.html" target="_blank" rel="noopener">פרטיות</a></p>`;
 }
 
 /* ===================== מוני המשמרות ===================== */
