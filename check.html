@@ -6,7 +6,6 @@
 <meta name="description" content="תלושי: עובדי שמירה ואבטחה בודקים אם התלוש תואם את המשמרות שעבדו. התלוש והיומן נקראים רק במכשיר.">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}  .logo .s{transform-box:view-box}.logo img{display:block;width:48px;height:48px;transform-origin:50% 88%}@keyframes mascotHop{0%,100%{transform:none}30%{transform:translateY(-5px) scale(1.06,.95)}62%{transform:translateY(0) scale(.97,1.03)}}.logo.wave img{animation:mascotHop .55s ease-in-out 2}@media (prefers-reduced-motion:reduce){.logo.wave img{animation:none}}.fnav-ic.logo{height:min(58vmin,440px)}@keyframes flagWave{0%,100%{transform:translateY(0)}25%{transform:translateY(calc(var(--a)*-1px))}75%{transform:translateY(calc(var(--a)*1px))}}.logo.wave .s{animation:flagWave .55s ease-in-out 2}.logo.wave .s2{animation-delay:.04s}.logo.wave .s3{animation-delay:.08s}.logo.wave .s4{animation-delay:.12s}.logo.wave .s5{animation-delay:.16s}.logo.wave .s6{animation-delay:.2s}.logo.wave .s7{animation-delay:.24s}.logo.wave .s8{animation-delay:.28s}@media (prefers-reduced-motion:reduce){.logo.wave .s{animation:none}}
   html.fl-in{background:#1f3038}html.fl-in body{opacity:0}.fnav{position:fixed;inset:0;z-index:70;background:#1f3038 repeat;background-size:104px 104px;pointer-events:none}.fnav-ic{position:absolute;left:50%;top:50%;width:min(58vmin,440px);aspect-ratio:1;will-change:transform,opacity}.fnav-ic svg{width:100%;height:100%;fill:none;stroke:#8fd3dc;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}.fnav-ic.logo svg{stroke:none}
-.howvid-box{display:flex;justify-content:center;padding:4px 0 8px}.howvid{display:block;height:min(600px,72vh);width:auto;max-width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:26px;background:#eef3f5;box-shadow:0 18px 34px -22px rgb(20 45 55 / .45)}
 </style>
 <title>בדיקת תלוש: תלושי</title>
 <meta name="theme-color" content="#f1f5f7">
@@ -514,9 +513,68 @@ body:has(#sbOpen){padding-bottom:0}
 :root{--wzb:radial-gradient(85% 70% at 6% 0%,rgb(120 178 255 / .85) 0%,rgb(120 178 255 / 0) 60%),radial-gradient(90% 85% at 100% 100%,rgb(23 62 190 / .9) 0%,rgb(23 62 190 / 0) 65%),linear-gradient(165deg,#2f6fe9 0%,#2b6be8 45%,#2563eb 100%);--wzb-solid:#2b6be8;--spring:cubic-bezier(.2,.9,.25,1)}
 .wz[data-step=start]{display:flex;flex-direction:column;min-height:min(70svh,640px);align-items:center;justify-content:center;text-align:center;gap:22px}
 .wz[data-step=start] .note{max-width:46ch}
-.wz-how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;align-self:center;text-align:start;counter-reset:s}
-.wz-how li{counter-increment:s;display:flex;align-items:center;gap:12px;font-size:1.08rem;color:var(--ink)}
-.wz-how li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font:700 .95rem/1 var(--display)}
+.wz-how{--haw:176px;--hgap:26px;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;align-self:center;text-align:start;counter-reset:s}
+.wz-how li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr) var(--haw);align-items:center;column-gap:16px;font-size:1.08rem;color:var(--ink)}
+.wz-how li:nth-child(3){margin-top:calc(var(--hgap) - 14px)}
+.wz-how li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font:700 .95rem/1 var(--display);transition:background-color .3s,color .3s,box-shadow .3s}
+.wz-how.s-on2 li:nth-child(2)::before,.wz-how.s-on3 li:nth-child(3)::before{background:var(--accent);color:#fff;box-shadow:0 0 0 5px rgb(13 116 128 / .14)}
+@media (max-width:480px){.wz-how{--haw:138px;--hgap:22px}.wz-how li{column-gap:10px;font-size:.98rem}}
+@media (max-width:359px){.wz-how{--haw:118px}}
+/* הנפשות "איך זה עובד": שלב 2 = שלב כחול קטן עם לחיצות, שלב 3 = מדפסת שמוציאה תלוש. הכל ב-em, והגודל נקבע ב---haw */
+.ha{width:var(--haw);font-size:calc(var(--haw) / 16);line-height:1.2;transition:opacity .35s ease;user-select:none;pointer-events:none}
+.wz-how.s-out .ha{opacity:0}
+.wz-how.s-still *,.wz-how.s-still *::before,.wz-how.s-still *::after{transition:none!important;animation:none!important}
+.ha-q{position:relative;z-index:3;height:10em;display:flex;flex-direction:column;gap:.5em;padding:.65em;border-radius:1em;background:var(--wzb);box-shadow:0 .9em 1.5em -1em rgb(29 78 216 / .75),inset 0 1px 0 rgb(255 255 255 / .28)}
+.ha-bar{display:flex;gap:.28em;height:.32em}
+.ha-bar b{flex:1;border-radius:9em;background:rgb(255 255 255 / .28);transition:background-color .3s}
+.ha-bar b:first-child,.s-p2 .ha-bar b:nth-child(2),.s-p3 .ha-bar b:nth-child(3){background:#fff}
+.ha-view{flex:1;min-height:0;background:#fff;border-radius:.7em;overflow:hidden}
+.ha-track{display:flex;width:300%;height:100%;transition:transform .42s var(--spring)}
+.s-p2 .ha-track{transform:translateX(33.3333%)}.s-p3 .ha-track{transform:translateX(66.6667%)}
+.ha-pane{flex:0 0 33.3333%;min-width:0;display:flex;flex-direction:column;gap:.32em;padding:.55em .6em}
+.ha-pane em{font:700 1em/1.25 var(--display);font-style:normal;color:var(--ink)}
+.ha-opt{position:relative;display:flex;align-items:center;height:2.25em;padding:0 .65em;border:1px solid var(--line);border-radius:.6em;font-size:.9em;font-weight:600;color:var(--ink);background:#fff;white-space:nowrap;transition:background-color .2s .12s,border-color .2s .12s}
+.ha-opt::before{content:"✓";order:2;margin-inline-start:auto;width:1.25em;height:1.25em;border-radius:50%;display:grid;place-items:center;background:var(--forest);color:#fff;font-size:.8em;transform:scale(0);transition:transform .3s var(--spring) .15s}
+.ha-hit::after{content:"";position:absolute;left:50%;top:50%;width:2.6em;height:2.6em;margin:-1.3em 0 0 -1.3em;border-radius:50%;background:rgb(43 107 232 / .26);border:.14em solid rgb(43 107 232 / .6);opacity:0}
+.s-t1 .ha-pane:nth-child(1) .ha-hit,.s-t2 .ha-pane:nth-child(2) .ha-hit{border-color:var(--forest);background:var(--mint);animation:haPress .3s ease}
+.s-t1 .ha-pane:nth-child(1) .ha-hit::before,.s-t2 .ha-pane:nth-child(2) .ha-hit::before{transform:scale(1)}
+.s-t1 .ha-pane:nth-child(1) .ha-hit::after,.s-t2 .ha-pane:nth-child(2) .ha-hit::after{animation:haTap .6s ease-out}
+.ha-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.26em;margin-top:.15em}
+.ha-cal i{height:1.6em;border-radius:.32em;background:#eef3f5}
+.s-cal .ha-cal i.m{background:var(--accent);animation:haPop .32s var(--spring) calc(var(--d) * 100ms) backwards}
+.ha-print{position:relative;height:11.6em}
+.ha-sheet{position:absolute;z-index:1;left:50%;top:calc(-1 * var(--hgap) - 3.6em);width:3em;height:3.4em;margin-left:-1.5em;border:1px solid rgb(31 48 56 / .18);border-radius:.25em;opacity:0;
+  background:linear-gradient(var(--accent),var(--accent)) .45em .6em/1.4em .22em no-repeat,linear-gradient(#cfdade,#cfdade) .45em 1.25em/2em .16em no-repeat,linear-gradient(#cfdade,#cfdade) .45em 1.75em/1.6em .16em no-repeat,linear-gradient(#cfdade,#cfdade) .45em 2.25em/2em .16em no-repeat,#fff;box-shadow:0 .3em .6em -.3em rgb(20 45 55 / .45)}
+.s-drop .ha-sheet{animation:haDrop .7s cubic-bezier(.45,0,.4,1) forwards}
+.ha-printer{position:absolute;z-index:2;top:0;left:0;right:0;height:2.8em;border-radius:.75em .75em .5em .5em;background:linear-gradient(#2b4450,#1f3038);box-shadow:0 .5em .9em -.5em rgb(20 45 55 / .6)}
+.ha-printer::before{content:"";position:absolute;top:.45em;left:2.2em;right:2.2em;height:.28em;border-radius:9em;background:rgb(255 255 255 / .2)}
+.ha-printer::after{content:"";position:absolute;bottom:.55em;left:1.3em;right:1.3em;height:.32em;border-radius:9em;background:#0c171c}
+.ha-led{position:absolute;top:1.1em;right:.75em;width:.45em;height:.45em;border-radius:50%;background:#7f929b;transition:background-color .2s,box-shadow .2s}
+.s-print .ha-led{background:#4ade80;box-shadow:0 0 .5em #4ade80}
+.s-print .ha-printer{animation:haBuzz .11s linear 9}
+.ha-out{position:absolute;z-index:3;top:2.1em;left:1.1em;right:1.1em;bottom:0;padding:0 .5em .9em;overflow:hidden}
+.ha-paper{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid rgb(31 48 56 / .16);border-top:0;border-radius:0 0 .4em .4em;box-shadow:0 .6em 1em -.7em rgb(20 45 55 / .5);clip-path:inset(0 0 100% 0);transform:translateY(-1em);transition:clip-path 1s cubic-bezier(.4,0,.6,1),transform 1s ease-out}
+.s-print .ha-paper{clip-path:inset(0 -1em -2em -1em);transform:none} /* מודפס שורה אחרי שורה, מהכותרת למטה */
+.ha-ph{display:block;background:var(--forest);color:#fff;font:700 .78em/1 var(--display);padding:.55em .75em}
+.ha-row{display:flex;justify-content:space-between;align-items:center;gap:.4em;padding:.25em .65em;font-size:.74em;line-height:1.35;border-bottom:1px solid var(--line);transition:background-color .3s}
+.ha-row s{text-decoration:none;color:var(--muted);white-space:nowrap}
+.ha-row b{font-weight:700;color:var(--ink);direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .3s}
+.ha-net{border-bottom:0;border-top:1.5px solid var(--forest);font-size:.8em}
+.ha-net s,.ha-net b{color:var(--ink);font-weight:800}
+.s-scan .ha-row{animation:haLit .42s ease calc(var(--d) * 200ms) backwards}
+.s-done .ha-net{background:var(--accent-soft)}.s-done .ha-net b{color:var(--accent)}
+.ha-scan{position:absolute;left:0;right:0;top:1.4em;height:1.3em;border-bottom:.14em solid var(--accent);background:linear-gradient(rgb(13 116 128 / 0),rgb(13 116 128 / .16));opacity:0}
+.s-scan .ha-scan{animation:haScan 1.15s cubic-bezier(.45,0,.55,1) forwards}
+.ha-ok{position:absolute;top:.2em;left:.35em;width:1.2em;height:1.2em;border-radius:50%;background:var(--ok);transform:scale(0);transition:transform .35s var(--spring)}
+.ha-ok::before{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:700 .78em/1 var(--display)}
+.s-done .ha-ok{transform:scale(1)}
+@keyframes haTap{0%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.5)}}
+@keyframes haPress{40%{transform:scale(.95)}}
+@keyframes haPop{0%{background:#eef3f5;transform:scale(1)}55%{transform:scale(1.25)}100%{background:var(--accent);transform:scale(1)}}
+@keyframes haDrop{0%{opacity:1;transform:translateY(0)}75%{opacity:1}100%{opacity:0;transform:translateY(calc(var(--hgap) + 3.9em))}}
+@keyframes haBuzz{50%{transform:translateY(.07em)}}
+@keyframes haLit{0%,100%{background:transparent}35%{background:rgb(13 116 128 / .15)}}
+@keyframes haScan{0%{opacity:0;transform:translateY(0)}10%,88%{opacity:1}100%{opacity:0;transform:translateY(5.6em)}}
 .wz-safe{font-size:.86rem}
 .wz-go1{align-self:center}
 #wzStart{width:clamp(150px,36vw,188px);aspect-ratio:1;border-radius:50%;padding:0;display:grid;place-items:center;position:relative;isolation:isolate;
@@ -616,10 +674,33 @@ html.wz-blue #result>.slipform{border-color:#0f1f4d}
 
       <section class="card wz" data-step="start" aria-labelledby="sStart">
         <h2 id="sStart" tabindex="-1">איך זה עובד</h2>
-        <ol class="wz-how">
-          <li>לוחצים על "התחל"</li>
-          <li>עונים על שאלה בכל שלב</li>
-          <li>מקבלים תוצאה עם סכום והסבר</li>
+        <ol class="wz-how s-out" id="wzHow">
+          <li><span>לוחצים על "התחל"</span></li>
+          <li><span>עונים על שאלה בכל שלב</span>
+            <div class="ha ha-q" aria-hidden="true">
+              <i class="ha-bar"><b></b><b></b><b></b></i>
+              <div class="ha-view"><div class="ha-track">
+                <div class="ha-pane"><em>מה לחשב?</em><span class="ha-opt">השוואה</span><span class="ha-opt ha-hit">חישוב משמרות</span></div>
+                <div class="ha-pane"><em>התפקיד שלך</em><span class="ha-opt ha-hit">מאבטח</span><span class="ha-opt">ראש משמרת</span></div>
+                <div class="ha-pane"><em>המשמרות</em><span class="ha-cal"><i></i><i class="m" style="--d:0"></i><i></i><i class="m" style="--d:1"></i><i class="m" style="--d:2"></i><i></i><i></i><i></i><i class="m" style="--d:3"></i><i></i><i class="m" style="--d:4"></i><i class="m" style="--d:5"></i><i></i><i></i></span></div>
+              </div></div>
+            </div>
+          </li>
+          <li><span>מקבלים תוצאה עם סכום והסבר</span>
+            <div class="ha ha-print" aria-hidden="true">
+              <i class="ha-sheet"></i>
+              <i class="ha-printer"><i class="ha-led"></i></i>
+              <div class="ha-out"><div class="ha-paper">
+                <span class="ha-ph">תלוש צפוי</span>
+                <span class="ha-row" style="--d:0"><s>שעות רגילות</s><b>6,580.00</b></span>
+                <span class="ha-row" style="--d:1"><s>שעות נוספות</s><b>1,183.50</b></span>
+                <span class="ha-row" style="--d:2"><s>נסיעות</s><b>315.00</b></span>
+                <span class="ha-row" style="--d:3"><s>ניכויים</s><b>−1,104.20</b></span>
+                <span class="ha-row ha-net" style="--d:4"><s>נטו</s><b>6,974.30</b></span>
+                <i class="ha-scan"></i><i class="ha-ok"></i>
+              </div></div>
+            </div>
+          </li>
         </ol>
         <p class="note wz-safe">הקבצים נשארים במכשיר שלך</p>
         <button class="primary wz-go1" id="wzStart" type="button"><span class="lbl">התחל</span></button>
@@ -2546,10 +2627,9 @@ function goStep(s, focus = true, opt = {}){
   go.textContent = mode === 'slip' ? 'חישוב התלוש' : 'חישוב המשמרות';
   go.disabled = mode === 'slip' && !currentSlip;
   showWhy(s, ''); showError('');
-  // הסרטון רק במסך הפתיחה. תוצאה קודמת נמחקת כשחוזרים לשנות משהו
+  // תוצאה קודמת נמחקת כשחוזרים לשנות משהו
   const res = $('result');
-  if (res.dataset.kind === 'video') res.hidden = s !== 'start';
-  else if (res.innerHTML) res.innerHTML = '';
+  if (res.innerHTML) res.innerHTML = '';
   if (s === 'extra'){ wzSync(); renderX(); }
   if (s === 'tax') renderTax();
   if (s === 'file'){ fillLineSelects(); checkMonth(); }
@@ -2858,20 +2938,31 @@ document.getElementById('go').addEventListener('click', () => {
 });
 window.__runCheck = runCheck;
 
-/* בפתיחה, במקום תוצאה לדוגמה: סרטון קצר שמראה איך בודקים (בלי קול). בדיקה אמיתית מחליפה אותו */
-(function howVideo(){
-  const el = document.getElementById('result');
-  el.dataset.kind = 'video';
-  el.innerHTML = '<span class="tag">ככה זה עובד</span><div class="howvid-box"><video class="howvid" src="media/tlushi-howto.mp4" poster="media/tlushi-howto.jpg" width="720" height="1280" muted loop playsinline preload="metadata" aria-label="סרטון קצר: ככה בודקים תלוש בתלושי"></video></div>';
-  const v = el.querySelector('video');
-  v.muted = true;
+/* "איך זה עובד" במסך הפתיחה (במקום הסרטון): שלב 1 בלי הנפשה. שלב 2: שלב כחול קטן, לחיצה על "חישוב משמרות", על "מאבטח"
+   וסימון משמרות, כ-3 שניות. אחר כך דף יורד אל שלב 3, התלוש יוצא מהמדפסת ופס סריקה עובר על השורות. חוזר בלולאה, רק כשהמסך גלוי */
+(function howAnim(){
+  const ol = document.getElementById('wzHow'); if (!ol) return;
+  const ST = ['s-on2', 's-on3', 's-t1', 's-p2', 's-t2', 's-p3', 's-cal', 's-drop', 's-print', 's-scan', 's-done'];
   const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (calm || !('IntersectionObserver' in window)) { v.controls = true; v.loop = false; return; }
-  const io = new IntersectionObserver(es => es.forEach(e => {
-    if (!v.isConnected) { io.disconnect(); return; }
-    if (e.isIntersecting && e.intersectionRatio > .35) { const p = v.play(); if (p && p.catch) p.catch(() => { v.controls = true; }); } else v.pause();
-  }), {threshold: [0, .35, .7]});
-  io.observe(v);
+  if (calm || !('IntersectionObserver' in window)) { ol.classList.remove('s-out'); ol.classList.add('s-still', 's-on3', 's-t1', 's-print', 's-done'); return; }
+  const PLAN = [[450, 's-t1'], [1000, 's-p2'], [1500, 's-t2'], [2000, 's-p3'], [2200, 's-cal'], [3000, 's-drop'], [3000, 's-on3'],
+    [3600, 's-print'], [4700, 's-scan'], [6000, 's-done'], [8600, 's-out']], LOOP = 9100;
+  let timers = [], seen = false;
+  const stop = () => { timers.forEach(clearTimeout); timers = []; };
+  const play = () => {
+    stop();
+    // חזרה להתחלה בלי מעברים (הכל שקוף ברגע הזה), ואז ההנפשות נכנסות בעמעום
+    ol.classList.add('s-still', 's-out'); ol.classList.remove(...ST); void ol.offsetWidth; ol.classList.remove('s-still');
+    timers.push(setTimeout(() => ol.classList.remove('s-out'), 30), setTimeout(() => ol.classList.add('s-on2'), 30));
+    PLAN.forEach(([t, c]) => timers.push(setTimeout(() => { if (c === 's-on3') ol.classList.remove('s-on2'); ol.classList.add(c); }, t)));
+    timers.push(setTimeout(play, LOOP));
+  };
+  new IntersectionObserver(es => es.forEach(e => {
+    seen = e.isIntersecting;
+    if (seen && !document.hidden) { if (!timers.length) play(); } else stop();
+  }), {threshold: .25}).observe(ol);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else if (seen && !timers.length) play(); });
+  window.__howAnim = {play, stop, PLAN, LOOP};
 })();
 renderRules();
 

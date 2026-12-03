@@ -585,6 +585,36 @@
       const navOrder = [...document.querySelectorAll('.rail nav .rb')].map(b => b.dataset.label).join('|');
           navOrder === ['בית', 'איך זה עובד', 'בדיקת תלוש', 'פרטיות', 'הזכויות שלך'].join('|') && !document.querySelector('.logo') ? ok('מסך', 'סרגל: אותו סדר בכל הדפים, בלי לוגו (הכלי)') : bad('מסך', 'סדר הסרגל (הכלי)', 'בינוני', 'הסדר: ' + navOrder, 'בית, איך זה עובד, בדיקת תלוש, פרטיות, הזכויות שלך');
       (rr.top >= 0) ? ok('מסך', 'הסרגל לא נחתך בסוף העמוד') : bad('מסך', 'הסרגל בסוף העמוד', 'בינוני', `ראש הסרגל ${Math.round(rr.top)}`, 'להוריד ריפוד תחתון מהגוף');
+
+      // 7א. "איך זה עובד": בלי סרטון. שלב 1 בלי הנפשה, שלב 2 לחיצות עד 3 שניות, ואז ירידה לשלב 3 (מדפסת וסריקה)
+      {
+        const fails = [], how = document.getElementById('wzHow'), lis = how ? [...how.children] : [];
+        if (document.querySelector('video') || new RegExp('<' + 'video', 'i').test(document.documentElement.outerHTML)) fails.push('יש עדיין סרטון בדף'); // הדפוס בנוי מחלקים, כדי שהבדיקה לא תמצא את עצמה
+        if (lis.length !== 3) fails.push('מספר השלבים: ' + lis.length);
+        if (lis[0] && lis[0].querySelector('.ha')) fails.push('בשלב 1 יש הנפשה');
+        if (!(lis[1] && lis[1].querySelector('.ha-q[aria-hidden="true"]'))) fails.push('חסרה הנפשה מוסתרת מקוראי מסך בשלב 2');
+        if (!(lis[2] && lis[2].querySelector('.ha-print[aria-hidden="true"]'))) fails.push('חסרה הנפשה מוסתרת מקוראי מסך בשלב 3');
+        const P = window.__howAnim && window.__howAnim.PLAN, at = c => ((P || []).find(x => x[1] === c) || [])[0];
+        if (!P) fails.push('אין __howAnim');
+        else {
+          if (!(at('s-t1') < at('s-p2') && at('s-p2') < at('s-t2') && at('s-t2') < at('s-p3') && at('s-cal') < 3000)) fails.push('הלחיצות בשלב 2 לא לפי הסדר או אחרי 3 שניות');
+          if (at('s-drop') !== 3000 || !(at('s-print') > at('s-drop') && at('s-scan') > at('s-print') && at('s-done') > at('s-scan'))) fails.push('הירידה לשלב 3 לא ב-3 שניות, או סדר ההדפסה');
+        }
+        // מדידה בשלושה רוחבים: ההנפשה לא עולה על הטקסט, לא יוצאת מהכרטיס, והדף יורד בדיוק מעל המדפסת
+        for (const [w, h] of [[1280, 800], [375, 812], [320, 640]]) {
+          const f = await frameOf(w, h), W = f.contentWindow, d = f.contentDocument;
+          if (W.goStep) W.goStep('start'); await sl(60);
+          const card = d.querySelector('.wz[data-step="start"]').getBoundingClientRect(), q = d.querySelector('.ha-q').getBoundingClientRect(), pr = d.querySelector('.ha-print').getBoundingClientRect();
+          [...d.querySelectorAll('#wzHow li')].forEach((li, i) => {
+            const t = li.querySelector(':scope>span').getBoundingClientRect(), a = li.querySelector('.ha');
+            if (a){ const r = a.getBoundingClientRect(); if (r.right > t.left + 1) fails.push(`${w}: בשלב ${i + 1} ההנפשה עולה על הטקסט`); if (r.left < card.left || r.right > card.right) fails.push(`${w}: בשלב ${i + 1} ההנפשה יוצאת מהכרטיס`); }
+          });
+          if (Math.abs((q.left + q.right) / 2 - (pr.left + pr.right) / 2) > 1.5 || pr.top < q.bottom) fails.push(`${w}: המדפסת לא מתחת לשלב הכחול`);
+          if (d.documentElement.scrollWidth > w + 1) fails.push(`${w}: גלישה אופקית`);
+          f.remove();
+        }
+        fails.length ? bad('מסך', 'הנפשות "איך זה עובד"', 'בינוני', fails.join('; '), 'לבדוק את howAnim() ואת ה-CSS של .ha ב-check.html') : ok('מסך', 'הנפשות "איך זה עובד": בלי סרטון, לחיצות בשלב 2, הדפסה בשלב 3, ב-1280/375/320');
+      }
     }
 
     // 8. אבטחה: אין סודות בקוד הדף
