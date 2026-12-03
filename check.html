@@ -2049,7 +2049,7 @@ function ovdRows(){
     // מעבר שעון: נספר הזמן האמיתי (יואב, 3.12), וההערה בשורה מסבירה. clock = לפי השעות שהוקלדו
     const mm = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), clock = ((mm(o.to) - mm(o.from)) + 1440) % 1440 || 1440;
     o.dst = Math.round((e - s) / 6e4) - clock;
-    if (o.h > 16){ o.miss.push('עד 16 שעות למשמרת'); o.ok = false; return o; }
+    if (o.h > 16){ o.err = `משמרת יכולה להיות עד 16 שעות, וזו ${fmtH(o.h)}${o.dst ? ' בפועל, כי בלילה הזה מזיזים את השעון' : ''}. קצר אותה.`; o.ok = false; return o; }
     if (!hol){ const [y, m] = o.date.slice(0, 7).split('-').map(Number), nx = `${m === 12 ? y + 1 : y}-${pad(m === 12 ? 1 : m + 1)}`; hol = new Set([...hebHolidays(o.date.slice(0, 7)), ...hebHolidays(nx)]); }
     const label = `${DAY[s.getDay()]} ${s.getDate()}/${s.getMonth() + 1}, ⁦${o.from}–${o.to}⁩${next ? ' למחרת' : ''}`; // בידוד משמאל לימין, אחרת השעות מתהפכות
     o.label = label;
@@ -2070,7 +2070,7 @@ function renderOvd(){
   const all = ovdRows();
   for (const o of all){
     const nt = o.el.querySelector('.oNote'), t = [];
-    if (!o.ok){ if (o.date || o.from || o.to) t.push('חסר: ' + o.miss.join(', ') + '.'); }
+    if (!o.ok){ if (o.err) t.push(o.err); else if (o.date || o.from || o.to) t.push('חסר: ' + o.miss.join(', ') + '.'); }
     else {
       t.push(o.span ? splitWhy('', o.h, 0, splitSpan(o.s, o.e, o.span.hol, 8), o.span.label) + '.' : `${o.label} (${fmtH(o.h)} שעות): הכל בתעריף רמ"ש, בלי תוספות.`);
       const both = xs.some(x => { const xs0 = new Date(`${x.date}T${x.start}:00`), xe = new Date(xs0.getTime() + x.hours * 36e5); return xs0 < o.e && xe > o.s; });
@@ -2266,7 +2266,8 @@ function xWork(){
       const type = shiftAt(base, d, r.hol);
       // pre = כמה שעות לפני תחילת המשמרת הרגילה. משנה רק צהריים של שישי (שבת מ-16:00) ומוצ"ש (שבת עד 04:00)
       const pre = Math.max(type === 'friNoon' ? -1 : -5, (SHIFT_START[base] - abs) / 60);
-      solo.push({type: prefix + type, h: r.hours, pre: (type === 'friNoon' || type === 'motzash') ? pre : 0, row: r});
+      // בבוקר ובצהריים: ההיסט האמיתי משעת ההתחלה הרגילה, כדי שמשמרת שנכנסת ללילה תיספר כמשמרת לילה (יואב, 3.12)
+      solo.push({type: prefix + type, h: r.hours, pre: (type === 'friNoon' || type === 'motzash') ? pre : (base === 'morning' || base === 'noon') ? (SHIFT_START[base] - abs) / 60 : 0, row: r});
       continue;
     }
     const base = r.with, d = new Date(day);
@@ -2378,7 +2379,7 @@ function stepProblem(s){
     if (!document.getElementById('calMonth').value) return 'בחר את החודש.';
     if (!fillMethod) return 'בחר איך למלא את המשמרות: מהיומן או ידנית.';
     const od = ovdRows().find(o => !o.ok);
-    if (od){ document.getElementById('ovrBox').open = true; return `במשמרת ${od.n} לפי תאריך חסר: ${od.miss.join(', ')}. השלם אותה או מחק אותה ב-✕.`; }
+    if (od){ document.getElementById('ovrBox').open = true; return od.err ? `במשמרת ${od.n} לפי תאריך: ${od.err}` : `במשמרת ${od.n} לפי תאריך חסר: ${od.miss.join(', ')}. השלם אותה או מחק אותה ב-✕.`; }
     if (!(summarize(counterShifts()).count > 0)) return 'לא סומנה אף משמרת. הוסף משמרות ב-+, או מלא מהיומן.';
   }
   if (s === 'extra') return xProblem();
