@@ -147,7 +147,26 @@
       const r0 = expectedHours(counterShifts()).r; fireR('ramash');
       const od = ovdRows()[0], r1 = expectedHours(counterShifts()).r;
       if (!od || od.type !== 'rFri' || r1 - r0 < 12 || !/תעריף רמ"ש/.test(d1.querySelector('.oNote').textContent)) fails.push(`רמ"ש: ${od && od.type}, ${r1 - r0} שעות`);
+      const gr = shiftGroups(counterShifts()).find(g => g.label); if (!gr || !/שישי 4\/12/.test(whyG(gr))) fails.push('רמ"ש: אין תאריך ב"איך זה חושב"');
       fireR('guard');
+      // שתי משמרות לפי תאריך שחופפות: הערה בלי חסימה
+      const d3 = addOvdRow(); val(d3, '.dDate', '2026-12-04'); val(d3, '.dFrom', '09:00'); val(d3, '.dTo', '17:00'); updateTotals();
+      if (!/חופפת למשמרת 2/.test(d1.querySelector('.oNote').textContent) || /לפי תאריך/.test(stepProblem('shifts'))) fails.push('חפיפה בין שתי משמרות לפי תאריך');
+      // יותר מ-16 שעות חוסם (למשל 08:00 עד 07:00)
+      val(d3, '.dFrom', '08:00'); val(d3, '.dTo', '07:00');
+      if (!/עד 16 שעות/.test(stepProblem('shifts'))) fails.push('23 שעות לא נחסמו');
+      // מעבר שעון: נספר הזמן האמיתי, עם הערה (רק כשבאזור הזמן יש מעבר שעון באותו לילה)
+      cm.value = '2026-10'; val(d3, '.dDate', '2026-10-24'); val(d3, '.dFrom', '23:00'); val(d3, '.dTo', '07:00'); updateTotals();
+      const realH = (D('2026-10-25', '07:00') - D('2026-10-24', '23:00')) / 36e5, o3 = ovdRows().find(o => o.el === d3);
+      if (!o3 || o3.h !== realH || (realH !== 8) !== /מזיזים את השעון/.test(d3.querySelector('.oNote').textContent)) fails.push(`מעבר שעון: ${o3 && o3.h} שעות, בפועל ${realH}`);
+      d3.querySelector('.del').click(); cm.value = '2026-12';
+      // "כסף נוסף": צהריים שהוארכה עד 01:00 היא משמרת לילה (7 רגילות, 2 ב-125%, 1 ב-150%)
+      document.querySelectorAll('#ovrs .ovr').forEach(r => r.remove());
+      const hn = splitShift('noon', 10), hf = splitShift('friNoon', 10);
+      if (hn.h100 !== 7 || hn.h125 !== 2 || hn.h150 !== 1) fails.push('צהריים עד 01:00: ' + JSON.stringify(hn));
+      if (hf.sh150 !== 6 || hf.sh175 !== 2 || hf.sh200 !== 1) fails.push('שישי צהריים עד 01:00: ' + JSON.stringify(hf));
+      if (splitShift('noon', 8).h100 !== 8 || splitShift('morning', 12).h100 !== 8) fails.push('משמרת יום רגילה נספרה כלילה');
+      const d1b = addOvdRow(); val(d1b, '.dDate', '2026-12-04'); val(d1b, '.dFrom', '07:00'); val(d1b, '.dTo', '19:00');
       // שורה חסרה או תאריך מחוץ לחודש חוסמים, עם הסבר
       const d2 = addOvdRow(); if (!/במשמרת 2 לפי תאריך חסר: תאריך, משעה, עד שעה/.test(stepProblem('shifts'))) fails.push('שורה ריקה: ' + stepProblem('shifts'));
       val(d2, '.dDate', '2026-11-30'); val(d2, '.dFrom', '07:00'); val(d2, '.dTo', '15:00');

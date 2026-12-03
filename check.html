@@ -1124,7 +1124,7 @@ function shiftGroups(sh){ // כל משמרת עם מספר השעות שלה: [{
     let left = sh[t.id] || 0; if (!left) continue;
     for (const o of ((sh && sh._ovr) || [])){
       if (o.type !== t.id || !(o.n > 0) || !(o.hours > 0)) continue;
-      const n = Math.min(o.n, left); if (n){ out.push({t, n, h: o.hours, pre: o.pre || 0, span: o.span}); left -= n; }
+      const n = Math.min(o.n, left); if (n){ out.push({t, n, h: o.hours, pre: o.pre || 0, span: o.span, label: o.label}); left -= n; }
     }
     if (left) out.push({t, n: left, h: typeHours(t, sh)});
   }
@@ -1143,8 +1143,13 @@ const SHIFT_NAME = {morning: 'בוקר', noon: 'צהריים', night: 'לילה'
 // dayLim: שעות רגילות במשמרת יום. 8 בשבוע של 6 ימים, 8.6 בשבוע של 5 ימים (חוק שעות עבודה ומנוחה, צו 42 שעות, 2018).
 // הבודק קובע פער רק לפי 8.6 (הקריאה המקלה עם המעסיק). הפרש בין 8 ל-8.6 מוצג כ"לשים לב"
 // pre = שעות שנוספו לפני תחילת המשמרת (מתיבת ההערות). משנה רק משמרות שהשבת מתחילה או נגמרת בתוכן
+// דקות בין 22:00 ל-06:00 במשמרת שמתחילה ב-st (דקות מחצות) ונמשכת h שעות. שעתיים ומעלה = משמרת לילה, 7 רגילות (חוק שעות עבודה ומנוחה)
+function nightMins(st, h){ let n = 0; for (let m = st, end = st + Math.round(h * 60); m < end; m++){ const x = ((m % 1440) + 1440) % 1440; if (x >= 1320 || x < 360) n++; } return n; }
 function splitShift(id, h, dayLim = 8, pre = 0){
   const S = {h100: 0, h125: 0, h150: 0, sh150: 0, sh175: 0, sh200: 0, r: 0, shab: 0};
+  // משמרת יום שהוארכה אל תוך הלילה (למשל צהריים עד 01:00) היא משמרת לילה לפי החוק, כמו בשורות לפי תאריך (יואב, 3.12)
+  const st0 = {morning: 420, noon: 900, friNoon: 900}[id];
+  if (st0 != null && nightMins(st0 - Math.round(pre * 60), h) >= 120) dayLim = 7;
   const ot = (lim, rest) => { const o = Math.max(0, rest - lim); S.h125 += Math.min(o, 2); S.h150 += Math.max(0, o - 2); return rest - o; };
   const shabOt = lim => { S.sh150 = Math.min(h, lim); const o = h - S.sh150; S.sh175 = Math.min(o, 2); S.sh200 = Math.max(0, o - 2); S.shab = h; };
   if (id === 'friNoon'){ // 15:00-16:00 רגילה, ומ-16:00 שבת. שעות נוספות בסוף המשמרת, כלומר בשבת: 175% ואז 200%
@@ -1191,7 +1196,7 @@ function splitWhy(id, h, pre = 0, given, name){
   if (s.sh175) p.push(`${fmtH(s.sh175)} ב-175%`); if (s.sh200) p.push(`${fmtH(s.sh200)} ב-200%`);
   return `${nm} (${fmtH(h)} שעות): ${p.join(', ')}`;
 }
-const whyG = g => g.span ? splitWhy(g.t.base, g.h, 0, gSplit(g), g.span.label) : splitWhy(g.t.base, g.h, g.pre);
+const whyG = g => g.span ? splitWhy(g.t.base, g.h, 0, gSplit(g), g.span.label) : splitWhy(g.t.base, g.h, g.pre, null, g.label);
 function expectedHours(sh, kind, dayLim = 8){ // kind ריק = כל סוגי העבודה יחד
   const E = {h100: 0, h125: 0, h150: 0, sh150: 0, sh175: 0, sh200: 0, r: 0};
   for (const g of shiftGroups(sh)){ if (kind && g.t.kind !== kind) continue; const s = gSplit(g, dayLim); for (const k in E) E[k] += g.n * s[k]; }
@@ -2023,7 +2028,7 @@ function counterShifts(){
     const o = {type: r.querySelector('.oType').value, n: parseInt(r.querySelector('.oN').value) || 0, hours: parseFloat(r.querySelector('.oH').value) || 0};
     if (o.n > 0 && o.hours > 0 && (roleNow() === 'lead' || !o.type.startsWith('L_'))) add(o);
   }
-  for (const d of ovdRows()) if (d.ok) add({type: d.type, n: 1, hours: d.h, span: d.span});
+  for (const d of ovdRows()) if (d.ok) add({type: d.type, n: 1, hours: d.h, span: d.span, label: d.label});
   return {...c, _len: len, _ovr: ovr};
 }
 /* משמרת לפי תאריך: תאריך, משעה ועד שעה. סיום לפני ההתחלה = למחרת. הסוג נקבע לפי היום ושעת ההתחלה (לתצוגה ולתפקיד),
@@ -2041,9 +2046,14 @@ function ovdRows(){
     const s = new Date(`${o.date}T${o.from}:00`), e = new Date(`${o.date}T${o.to}:00`), next = e <= s;
     if (next) e.setDate(e.getDate() + 1);
     o.h = Math.round((e - s) / 36e5 * 100) / 100; o.s = s; o.e = e;
+    // מעבר שעון: נספר הזמן האמיתי (יואב, 3.12), וההערה בשורה מסבירה. clock = לפי השעות שהוקלדו
+    const mm = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), clock = ((mm(o.to) - mm(o.from)) + 1440) % 1440 || 1440;
+    o.dst = Math.round((e - s) / 6e4) - clock;
+    if (o.h > 16){ o.miss.push('עד 16 שעות למשמרת'); o.ok = false; return o; }
     if (!hol){ const [y, m] = o.date.slice(0, 7).split('-').map(Number), nx = `${m === 12 ? y + 1 : y}-${pad(m === 12 ? 1 : m + 1)}`; hol = new Set([...hebHolidays(o.date.slice(0, 7)), ...hebHolidays(nx)]); }
     const label = `${DAY[s.getDay()]} ${s.getDate()}/${s.getMonth() + 1}, ⁦${o.from}–${o.to}⁩${next ? ' למחרת' : ''}`; // בידוד משמאל לימין, אחרת השעות מתהפכות
-    if (role === 'ramash'){ o.type = s.getDay() === 5 ? 'rFri' : 'rDay'; o.label = label; return o; }
+    o.label = label;
+    if (role === 'ramash'){ o.type = s.getDay() === 5 ? 'rFri' : 'rDay'; return o; }
     const hh = s.getHours(), base = hh >= 5 && hh < 13 ? 'morning' : hh >= 13 && hh < 21 ? 'noon' : 'night', d = new Date(s);
     if (base === 'night' && hh < 5) d.setDate(d.getDate() - 1); // לילה שהתחיל אחרי חצות שייך ליום הקודם
     const near = k => { const x = new Date(d); x.setDate(x.getDate() + k); return hol.has(dKey(x)); };
@@ -2057,13 +2067,17 @@ function ovdRows(){
 function renderOvd(){
   const ym = document.getElementById('calMonth').value, xs = typeof xRows === 'function' ? xRows().filter(x => x.ok && x.why.work) : [];
   if (ym){ const [y, m] = ym.split('-').map(Number), last = new Date(y, m, 0).getDate(); document.querySelectorAll('#ovrs .dDate').forEach(el => { el.min = ym + '-01'; el.max = `${ym}-${pad(last)}`; }); }
-  for (const o of ovdRows()){
+  const all = ovdRows();
+  for (const o of all){
     const nt = o.el.querySelector('.oNote'), t = [];
     if (!o.ok){ if (o.date || o.from || o.to) t.push('חסר: ' + o.miss.join(', ') + '.'); }
     else {
       t.push(o.span ? splitWhy('', o.h, 0, splitSpan(o.s, o.e, o.span.hol, 8), o.span.label) + '.' : `${o.label} (${fmtH(o.h)} שעות): הכל בתעריף רמ"ש, בלי תוספות.`);
       const both = xs.some(x => { const xs0 = new Date(`${x.date}T${x.start}:00`), xe = new Date(xs0.getTime() + x.hours * 36e5); return xs0 < o.e && xe > o.s; });
       if (both) t.push('שים לב: באותן שעות יש גם שורה ב"כסף נוסף". אם אלה אותן שעות, מחק אחת מהן.');
+      const twin = all.find(p => p !== o && p.ok && p.s < o.e && p.e > o.s);
+      if (twin) t.push(`שים לב: המשמרת חופפת למשמרת ${twin.n} לפי תאריך. אם זו אותה משמרת, מחק אחת מהן.`);
+      if (o.dst) t.push(`בלילה הזה מזיזים את השעון, ולכן נספרות ${fmtH(o.h)} שעות, הזמן שעבדת בפועל.`);
     }
     nt.textContent = t.join(' '); nt.hidden = !t.length;
   }
