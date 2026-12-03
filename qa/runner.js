@@ -109,6 +109,54 @@
       setCount('morning', 0); cm.value = cm1;
     }
 
+    // 5ג2. משמרות נוספות באורך אחר (החלטה 62): לפי תאריך ושעות, וכמה משמרות זהות. שתיהן נוספות על המונים
+    {
+      const fails = [], cm = document.getElementById('calMonth'), cm0 = cm.value, fm0 = fillMethod, role0 = roleNow(), D = (d, t) => new Date(d + 'T' + t + ':00');
+      const fireR = v => { const el = document.querySelector(`input[name=role][value=${v}]`); el.checked = true; el.dispatchEvent(new Event('change', {bubbles: true})); };
+      const val = (row, sel, v) => { const el = row.querySelector(sel); el.value = v; el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', {bubbles: true})); };
+      const sp = (d, a, b) => { const s = D(d, a), e = D(d, b); if (e <= s) e.setDate(e.getDate() + 1); return splitSpan(s, e, new Set(), 8); };
+      const same = (a, b) => ['h100', 'h125', 'h150', 'sh150', 'sh175', 'sh200'].every(k => Math.abs((a[k] || 0) - (b[k] || 0)) < 0.01);
+      // הדוגמה של יואב: שישי 07:00-19:00 = 8 רגילות, 1 ב-125%, 2 ב-175%, 1 ב-200%
+      const fr = sp('2026-12-04', '07:00', '19:00');
+      if (!same(fr, {h100: 8, h125: 1, sh175: 2, sh200: 1})) fails.push('שישי 07-19: ' + JSON.stringify(fr));
+      // אותה תוצאה כמו סוגי המשמרות הקיימים
+      for (const [id, d, a, b, h] of [['morning', '2026-12-01', '07:00', '15:00', 8], ['night', '2026-12-01', '23:00', '07:00', 8], ['friNoon', '2026-12-04', '15:00', '23:00', 8], ['friNight', '2026-12-04', '23:00', '07:00', 8], ['shabbat', '2026-12-05', '07:00', '19:00', 12], ['motzash', '2026-12-05', '23:00', '07:00', 8], ['morning', '2026-12-01', '07:00', '19:00', 12]])
+        if (!same(sp(d, a, b), splitShift(id, h))) fails.push(`${id} ${a}-${b} שונה מ-splitShift`);
+      // חג לפי הלוח העברי: יום כיפור 21.9.2026 (יום שני), בוקר = 8 שעות חג
+      const yk = splitSpan(D('2026-09-21', '07:00'), D('2026-09-21', '15:00'), hebHolidays('2026-09'), 8);
+      if (yk.sh150 !== 8) fails.push('יום כיפור: ' + JSON.stringify(yk));
+      // במסך: שורה לפי תאריך ושתי משמרות זהות של 12 נוספות על המונים (+3 משמרות, +36 שעות)
+      fireR('guard'); cm.value = '2026-12'; fillMethod = 'manual';
+      document.querySelectorAll('#ovrs .ovr').forEach(r => r.remove());
+      const S0 = summarize(counterShifts());
+      const d1 = addOvdRow(); val(d1, '.dDate', '2026-12-04'); val(d1, '.dFrom', '07:00'); val(d1, '.dTo', '19:00');
+      document.getElementById('addOvr').click(); const b1 = document.querySelector('#ovrs .ovr:not(.ovd)'); val(b1, '.oType', 'morning'); val(b1, '.oN', '2'); val(b1, '.oH', '12');
+      const S1 = summarize(counterShifts());
+      if (S1.count - S0.count !== 3 || Math.abs(S1.hours - S0.hours - 36) > 0.01) fails.push(`נוספות: ${S1.count - S0.count} משמרות, ${S1.hours - S0.hours} שעות (צפוי 3 ו-36)`);
+      const nt = d1.querySelector('.oNote').textContent;
+      if (!/שישי 4\/12/.test(nt) || !/1 ב-125%, 2 ב-175%, 1 ב-200%/.test(nt)) fails.push('הערה בשורה: ' + nt);
+      const gd = shiftGroups(counterShifts()).find(g => g.span);
+      if (!gd || !/שישי 4\/12/.test(whyG(gd))) fails.push('"איך זה חושב" לא מציג את התאריך');
+      // אותן שעות גם ב"כסף נוסף": הערה בשתי השורות, ואפשר להמשיך
+      const x1 = addXRow(); val(x1, '.xWhy', 'extend'); val(x1, '.xRate', 47); val(x1, '.xH', 2); val(x1, '.xDate', '2026-12-04'); val(x1, '.xStart', '15:00'); val(x1, '.xWith', 'morning');
+      updateTotals();
+      if (!/שים לב/.test(d1.querySelector('.oNote').textContent) || !/שים לב/.test(x1.querySelector('.xNote').textContent)) fails.push('אין הערה על שעות כפולות');
+      if (/לפי תאריך/.test(stepProblem('shifts'))) fails.push('שעות כפולות חסמו את ההמשך');
+      x1.querySelector('.del').click();
+      // רמ"ש: נספר רק האורך, בתעריף האחיד
+      const r0 = expectedHours(counterShifts()).r; fireR('ramash');
+      const od = ovdRows()[0], r1 = expectedHours(counterShifts()).r;
+      if (!od || od.type !== 'rFri' || r1 - r0 < 12 || !/תעריף רמ"ש/.test(d1.querySelector('.oNote').textContent)) fails.push(`רמ"ש: ${od && od.type}, ${r1 - r0} שעות`);
+      fireR('guard');
+      // שורה חסרה או תאריך מחוץ לחודש חוסמים, עם הסבר
+      const d2 = addOvdRow(); if (!/במשמרת 2 לפי תאריך חסר: תאריך, משעה, עד שעה/.test(stepProblem('shifts'))) fails.push('שורה ריקה: ' + stepProblem('shifts'));
+      val(d2, '.dDate', '2026-11-30'); val(d2, '.dFrom', '07:00'); val(d2, '.dTo', '15:00');
+      if (!/בחודש שבחרת/.test(stepProblem('shifts'))) fails.push('תאריך מחוץ לחודש לא נחסם');
+      document.querySelectorAll('#ovrs .ovr').forEach(r => r.remove()); document.getElementById('ovrBox').open = false;
+      cm.value = cm0; fillMethod = fm0; fireR(role0); updateTotals();
+      fails.length ? bad('חישוב', 'משמרות נוספות לפי תאריך', 'גבוה', fails.join('; '), 'לבדוק את splitSpan(), ovdRows() ו-counterShifts()') : ok('חישוב', 'משמרות נוספות לפי תאריך: שישי 07-19, זהה לסוגים הקיימים, חג, נוספות על המונים, שעות כפולות, רמ"ש וחסימה');
+    }
+
     // 5ד. שלבים: מסך אחד בכל פעם, ואי אפשר להמשיך בלי למלא
     {
       const vis = () => [...document.querySelectorAll('.wz')].filter(c => !c.hidden).map(c => c.dataset.step).join(',');
