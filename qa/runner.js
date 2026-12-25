@@ -377,6 +377,25 @@
         cm.value = '2026-10'; await handleShiftFile(new File([bin], 'דוח.xlsx'));
         if (summarize(counterShifts()).count || !/הדוח הוא של/.test($('calMsg').textContent)) fails.push('דוח מחודש אחר מילא משמרות');
       }
+      // דוחות PDF במבנים שונים: הערה עם שעה, עמודה ריקה, סה"כ עשרוני, שני זוגות בשורה, שני דפים, בלי שנה, שורת תחתית
+      if (!window.QA_PDF_CASES) fails.push('חסרים מבני ה-PDF');
+      for (const [n, C] of Object.entries(window.QA_PDF_CASES || {})){
+        const pages = C.pages.map(p => p.map(([s, x, y, w]) => ({s, x, y, w}))), rows = pdfRows(pages, '2026-09'), R = reportRows(rows, '2026-09');
+        if (n === 'split_cols'){ if (R.length || !/מפוצלות בין דפים/.test(reportProblem(rows, pages, '2026-09', R.unread))) fails.push('עמודות מפוצלות בלי הסבר'); continue; }
+        const g = R.map(r => JSON.stringify([r.date.getDate(), r.a, r.b])).sort().join(), w = C.want.map(r => JSON.stringify(r)).sort().join();
+        if (g !== w || R.some(r => r.check) || R.unread.length) fails.push('PDF ' + n + ': נקראו ' + R.length + ' מתוך ' + C.want.length + ', או שעות שגויות');
+        if (n === 'noyear_ltr' && !/אין שנה/.test(reportProblem(pdfRows(pages, ''), pages, '', []))) fails.push('תאריך בלי שנה בלי הסבר');
+      }
+      // שעות שלא מתאימות לסה"כ, או שלא נקראות: לא נספרות, ומופיעה הודעה. סה"כ עשרוני הוא שעות
+      {
+        const h = 'תאריך,אתר,כניסה,יציאה,סהכ\n';
+        cm.value = '2026-09'; await handleShiftFile(new File([h + '06/09/2026,א,15:00,08:00,08:00\n07/09/2026,א,07:00,15:30,8.5\n08/09/2026,א,7:0x,15:00,08:00\n'], 'דוח.csv'));
+        const m = $('calMsg').textContent, bx = [...document.querySelectorAll('#calList .calitem')];
+        if (bx.length !== 2 || bx[0].querySelector('input').checked || !/לא מתאימות/.test(bx[0].textContent) || !/משמרת אחת לא נספרה/.test(m)) fails.push('שעות שלא מתאימות לסה"כ נספרו: ' + m);
+        if (!/בתאריכים 8\/9/.test(m)) fails.push('שורה שלא נקראה בלי הודעה: ' + m);
+        if (bx[1] && !/8[.½]/.test(bx[1].querySelector('.kind').textContent)) fails.push('סה"כ 8.5: ' + bx[1].textContent);
+        if (totMin(8.5) !== 510 || totMin(1 / 3) !== 480 || totMin('8.00') !== 480) fails.push('totMin');
+      }
       // PDF: שורת כותרות, ושורה עם תא חסר (בלי יציאה) לא מזיזה עמודות. מימין לשמאל
       const P = (s, x, y) => ({s, x, y, w: 20});
       const hdr = ['תאריך', 'אתר', 'עובד', 'כניסה', 'יציאה', 'סהכ', 'ת. כניסה', 'ת. יציאה'].map((s, i) => P(s, 700 - i * 80, 800));

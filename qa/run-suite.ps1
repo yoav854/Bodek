@@ -94,6 +94,12 @@ try {
   }
   $res = [Net.WebUtility]::HtmlDecode($ms[$ms.Count - 1].Groups[1].Value) | ConvertFrom-Json
   $icon = @{ 'קריטי' = '🔴'; 'גבוה' = '🟠'; 'בינוני' = '🟡' }
+  # באתר החי: מסד הנתונים האמיתי עונה (בדפדפן הבדיקה הוא מוחלף בתשובה מדומה). כל תשובת HTTP נחשבת זמין, גם 401
+  if ($Target -eq 'live' -and $PageFile -eq 'check.html') {
+    $m = [regex]::Match($page, 'https://[a-z0-9]+\.supabase\.co'); $up = $false; $why = 'לא נמצאה כתובת בדף'
+    if ($m.Success) { try { $null = Invoke-WebRequest ($m.Value + '/rest/v1/') -UseBasicParsing -TimeoutSec 15; $up = $true } catch { $up = [bool]$_.Exception.Response; $why = $_.Exception.Message } }
+    $res = @($res) + [pscustomobject]@{ pass = $up; sev = 'קריטי'; area = 'רשת'; name = 'מסד הנתונים'; problem = "Supabase לא עונה: $why"; fix = 'לבדוק בלוח הבקרה של Supabase אם הפרויקט הושהה' }
+  }
   $failed = @($res | Where-Object { -not $_.pass })
   foreach ($f in $failed) { $line = "{0} {1} | [{2}] {3}: {4} | {5}" -f $icon[$f.sev], $f.sev, $f.area, $f.name, $f.problem, $f.fix; Write-Output $line; if ($env:GITHUB_ACTIONS) { Write-Output "::error::$line" } }
   Write-Output ("🟢 תקין | {0} מתוך {1} בדיקות עברו ({2}, {3}) | —" -f @($res | Where-Object { $_.pass }).Count, $res.Count, $Target, $PageFile)

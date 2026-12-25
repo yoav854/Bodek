@@ -1727,7 +1727,7 @@ function classifyEvents(events, ym, holidays){
 }
 function calRow(it, i, items){
   const row = document.createElement('label'); row.className = 'calitem' + (it.on ? '' : ' off');
-  row.innerHTML = `<input type="checkbox" id="ci${i}" ${it.on ? 'checked' : ''}><span class="t"><span><b>${DAY[it.date.getDay()]} ${it.date.getDate()}/${it.date.getMonth() + 1}</b> · <span class="num">${hm(it.date)}–${it.missing ? '?' : hm(it.end)}</span></span><span>${esc(it.title)}${it.missing ? ' · חסרה שעת יציאה' : ''}</span></span><span class="kind">${esc(TYPE_LABEL[it.type])}${it.len ? ` · ${fmtH(it.len)} שעות` : ''}</span>`;
+  row.innerHTML = `<input type="checkbox" id="ci${i}" ${it.on ? 'checked' : ''}><span class="t"><span><b>${DAY[it.date.getDay()]} ${it.date.getDate()}/${it.date.getMonth() + 1}</b> · <span class="num">${hm(it.date)}–${it.missing ? '?' : hm(it.end)}</span></span><span>${esc(it.title)}${it.missing ? ' · חסרה שעת יציאה' : it.check ? ' · השעות לא מתאימות לסה"כ בדוח' : ''}</span></span><span class="kind">${esc(TYPE_LABEL[it.type])}${it.len ? ` · ${fmtH(it.len)} שעות` : ''}</span>`;
   row.querySelector('input').addEventListener('change', ev => { it.on = ev.target.checked; row.classList.toggle('off', !it.on); applyCalendar(items); });
   return row;
 }
@@ -1837,47 +1837,83 @@ function showCalendarDemo(){
    והחגים מחושבים מהלוח העברי של הדפדפן. שם העובד לא מוצג ולא נשמר.
    משמרת שנמשכה עד רבע שעה יותר או פחות מ-8 שעות (שעון נוכחות) נספרת כמשמרת רגילה. אחרת: משמרת באורך אחר, לפי הסה"כ בדוח */
 const RE_DATE = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/, RE_TIME = /^(\d{1,2}):(\d{2})(?::\d{2})?$/;
-function cellDate(v){ // 01/11/2026, או מספר תאריך של אקסל
+const RE_DM = /^(\d{1,2})\/(\d{1,2})$/; // תאריך בלי שנה
+function cellDate(v, ym){ // 01/11/2026, או מספר תאריך של אקסל. בלי שנה (01/11): השנה לפי החודש שנבחר
   if (typeof v === 'number' && v > 20000 && v < 80000){ const d = new Date(Math.round((Math.floor(v) - 25569) * 864e5)); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
-  const m = String(v == null ? '' : v).trim().match(RE_DATE); if (!m) return null;
+  const s = String(v == null ? '' : v).trim(), q = s.match(RE_DM);
+  if (q && ym){
+    const [Y, M] = ym.split('-').map(Number), y = Y + (q[2] - M > 6 ? -1 : M - q[2] > 6 ? 1 : 0), d = new Date(y, q[2] - 1, +q[1]);
+    return d.getMonth() === q[2] - 1 ? d : null;
+  }
+  const m = s.match(RE_DATE); if (!m) return null;
   const y = +m[3] < 100 ? 2000 + +m[3] : +m[3], d = new Date(y, +m[2] - 1, +m[1]);
   return d.getMonth() === +m[2] - 1 ? d : null;
 }
-function cellMin(v){ // דקות מחצות: 07:00, או שעה של אקסל (חלק מיום)
-  if (typeof v === 'number' && v >= 0) return Math.round((v % 1) * 1440);
+function cellMin(v){ // דקות מחצות: 07:00, או שעה של אקסל (חלק מיום), או שעה כמספר (7, 15.5)
+  if (typeof v === 'number' && v >= 0) return v >= 1 && v <= 24 && (v >= 2 || v === 1) ? Math.round(v * 60) % 1440 : Math.round((v % 1) * 1440) % 1440;
   const m = String(v == null ? '' : v).trim().match(RE_TIME);
   return m && +m[2] < 60 ? +m[1] * 60 + +m[2] : null;
 }
+function totMin(v){ // סה"כ שעות בדקות: 08:00, חלק מיום של אקסל, או מספר שעות (8.5)
+  if (typeof v === 'number') return v < 0 ? null : Math.round(v * (v < 1 ? 1440 : 60));
+  const s = String(v == null ? '' : v).trim();
+  return RE_NUM.test(s) ? Math.round(+s * 60) : cellMin(s);
+}
+const RE_NUM = /^\d{1,2}(\.\d{1,2})?$/;
 const repNorm = s => String(s == null ? '' : s).replace(/["'״׳]/g, '').replace(/\s+/g, ' ').trim();
-// שורות גולמיות (מערך תאים) לשורות משמרת. עם שורת כותרות: לפי העמודות. בלי (PDF בלי כותרות): לפי התאריך והשעות בשורה
-function reportRows(rows){
-  let H = null; const out = [];
+const RE_HDATE = /^תאריך( (משמרת|עבודה|כניסה))?$/, RE_HTOT = /^סהכ|^סה כ|^שעות$/;
+const RE_HIN = /^(שעת )?(כניסה|התחלה)( ?\d| בפועל)?$|^משעה$/, RE_HOUT = /^(שעת )?(יציאה|סיום)( ?\d| בפועל)?$|^עד שעה$/;
+// שורות גולמיות (מערך תאים) לשורות משמרת. עם שורת כותרות: לפי העמודות. בלי (PDF בלי כותרות): לפי התאריך והשעות בשורה.
+// check: השעות לא מתאימות לסה"כ שבדוח. out.unread: תאריכים של שורות שיש בהן שעות אבל אי אפשר לקרוא אותן
+function reportRows(rows, ym){
+  let H = null; const out = []; out.unread = [];
   for (const r of rows){
     const cells = r.map(repNorm);
+    if (cells.some(c => /הופק|הודפס|הדפסה/.test(c))) continue; // שורת תחתית
     if (!H){
-      const at = re => cells.findIndex(c => re.test(c));
-      const d = at(/^תאריך$/), a = at(RE_HIN), b = at(RE_HOUT);
-      if (d >= 0 && a >= 0 && b >= 0){ H = {d, a, b, tot: at(/^סהכ|^סה כ|^שעות$/), site: at(/^(אתר|עמדה|מקום|פרויקט|סניף)/)}; continue; }
+      const all = re => cells.map((c, n) => re.test(c) ? n : -1).filter(n => n >= 0), real = L => { const f = L.filter(n => /בפועל/.test(cells[n])); return f.length ? f : L; };
+      const d = all(RE_HDATE)[0], a = real(all(RE_HIN)), b = real(all(RE_HOUT));
+      if (d != null && a.length && b.length){ H = {d, a, b, tot: cells.findIndex(c => RE_HTOT.test(c)), site: cells.findIndex(c => /^(אתר|עמדה|מקום|פרויקט|סניף)/.test(c))}; continue; }
     }
-    let date, a = null, b = null, tot = null, site = '';
+    let date, pairs = [], tot = null, site = '';
     if (H){
-      date = cellDate(r[H.d]); a = cellMin(r[H.a]); b = cellMin(r[H.b]); tot = H.tot >= 0 ? cellMin(r[H.tot]) : null; site = H.site >= 0 ? cells[H.site] : '';
+      date = cellDate(r[H.d], ym); if (!date) continue;
+      tot = H.tot >= 0 ? totMin(r[H.tot]) : null; site = H.site >= 0 ? cells[H.site] : '';
+      let bad = false;
+      H.a.forEach((ca, n) => {
+        const cb = H.b[n], a = cellMin(r[ca]), b = cb == null ? null : cellMin(r[cb]), full = c => c != null && /\d/.test(cells[c]);
+        if (a == null){ if (full(ca) || (full(cb) && b !== 0)) bad = true; return; }
+        if (b == null && full(cb)){ bad = true; return; }
+        if (a === 0 && !b && !tot) return; // 00:00 בלי סה"כ: יום בלי משמרת
+        if (!pairs.some(p => p.a === a && p.b === b)) pairs.push({a, b});
+      });
+      if (bad){ out.unread.push(date); continue; }
     } else {
-      const di = cells.findIndex(c => RE_DATE.test(c)); if (di < 0) continue;
-      date = cellDate(cells[di]);
-      const times = cells.map(cellMin).filter(t => t != null);
-      // כניסה ויציאה: הזוג שההפרש ביניהם שווה לאחת השעות האחרות בשורה (הסה"כ). כך זה עובד גם כשהטקסט נקרא מימין לשמאל
+      const di = cells.findIndex(c => RE_DATE.test(c) || RE_DM.test(c)); if (di < 0) continue;
+      date = cellDate(cells[di], ym); if (!date) continue;
+      const ti = cells.map((c, n) => cellMin(c) != null ? n : -1).filter(n => n >= 0);
+      if (ti.length && ti.filter(n => n < di).length > ti.length / 2) ti.reverse(); // התאריך הוא העמודה הראשונה, והשעות נקראות ממנו והלאה
+      const times = ti.map(n => cellMin(cells[n])), nums = cells.filter(c => RE_NUM.test(c)).map(totMin);
+      // כניסה ויציאה: הזוג שההפרש ביניהם שווה לסה"כ שבשורה
       outer: for (let i = 0; i < times.length; i++) for (let j = 0; j < times.length; j++){
         if (i === j) continue;
         const dur = (times[j] - times[i] + 1440) % 1440;
-        const k = times.findIndex((t, n) => n !== i && n !== j && t > 0 && Math.abs(t - dur) <= 2);
-        if (dur >= 60 && k >= 0){ a = times[i]; b = times[j]; tot = times[k]; break outer; }
+        const k = [...times.map((t, n) => n !== i && n !== j ? t : 0), ...nums].find(t => t > 0 && Math.abs(t - dur) <= 2);
+        if (dur >= 60 && k){ pairs = [{a: times[i], b: times[j]}]; tot = k; break outer; }
       }
-      if (a == null){ const nz = times.filter(t => t > 0); if (nz.length === 1) a = nz[0]; } // רק שעת כניסה (חסרה יציאה)
+      if (!pairs.length){
+        const nz = times.filter(t => t > 0);
+        if (nz.length === 1) pairs = [{a: nz[0], b: null}]; // רק שעת כניסה (חסרה יציאה)
+        else if (nz.length) out.unread.push(date);
+      }
       site = cells.filter(c => /[א-ת]/.test(c) && !RE_DATE.test(c) && !/-\s*\d{3,}$/.test(c)).sort((x, y) => y.length - x.length)[0] || ''; // בלי עמודת "שם - מספר עובד"
     }
-    if (!date || a == null) continue;
-    out.push({date, a, b, tot, site});
+    if (!pairs.length) continue;
+    // הצלבה: סכום השעות מול הסה"כ בדוח. מותר שהסה"כ יהיה קטן בעד שעה וחצי (הפסקה). זוגות שחופפים (למשל מתוכנן ובפועל) לא נספרים לבד
+    const full = pairs.filter(p => p.b != null), len = p => (p.b - p.a + 1440) % 1440, sum = full.reduce((s, p) => s + len(p), 0);
+    let check = full.some(p => !len(p)) || (full.length === pairs.length && tot != null && (tot - sum > 15 || sum - tot > 90));
+    if (full.some((p, i) => full.some((q, j) => j !== i && (q.a - p.a + 1440) % 1440 < len(p)))) check = true;
+    for (const p of pairs) out.push({date, a: p.a, b: p.b, tot: pairs.length === 1 ? tot : p.b == null ? null : len(p), site, check});
   }
   return out;
 }
@@ -1904,14 +1940,14 @@ function reportItems(R, ym){
     const dur = r.b != null ? ((r.b - r.a + 1440) % 1440 || 1440) : 480;
     const en = new Date(s.getTime() + dur * 6e4);
     ev.push({summary: r.site, start: {dateTime: iso(s)}, end: {dateTime: iso(en)}});
-    meta.push({missing: r.b == null, hours: r.tot > 0 ? r.tot / 60 : dur / 60});
+    meta.push({missing: r.b == null, check: !!r.check, hours: r.tot > 0 && !r.check ? r.tot / 60 : dur / 60});
   }
   const items = classifyEvents(ev, ym, hebHolidays(ym));
   // classifyEvents ממיין ומסנן לפי החודש: מחזירים לכל משמרת את הנתונים שלה לפי שעת ההתחלה
   const byStart = new Map(ev.map((e, i) => [e.start.dateTime, meta[i]]));
   for (const it of items){
     const M = byStart.get(iso(it.date)) || {};
-    it.shift = true; it.missing = !!M.missing; it.on = !it.missing && M.hours >= 3 && M.hours <= 16;
+    it.shift = true; it.missing = !!M.missing; it.check = !!M.check && !it.missing; it.on = !it.missing && !it.check && M.hours >= 3 && M.hours <= 16;
     if (!it.missing && Math.abs(M.hours - 8) > 0.25) it.len = Math.round(M.hours * 4) / 4;
   }
   return items;
@@ -1957,9 +1993,8 @@ async function readXlsxRows(buf){
 // כך ששורה עם תא ריק (למשל בלי שעת יציאה) לא מזיזה את העמודות.
 // ב-PDF שנשמר מ-Excel טקסט ארוך גולש לעמודה השכנה, וכל תא מפורק לכמה חלקים. לכן מחברים חלקים צמודים לתא אחד,
 // ולעמודות התאריך והשעות נכנסים רק תאריכים ושעות
-const RE_HIN = /^(שעת )?(כניסה|התחלה)$|^משעה$/, RE_HOUT = /^(שעת )?(יציאה|סיום)$|^עד שעה$/;
 const RE_DAY = /^(יום|[אבגדהוש]|ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)$/;
-const cellKind = s => RE_DATE.test(s) ? 'd' : RE_TIME.test(s) ? 't' : '';
+const cellKind = s => RE_DATE.test(s) || RE_DM.test(s) ? 'd' : RE_TIME.test(s) ? 't' : '';
 function pdfCells(items){ // חלקי הטקסט של שורה אחת, בסדר שבו נכתבו בקובץ, לתאים
   const out = [];
   for (const it of items){
@@ -1977,9 +2012,10 @@ function pdfCells(items){ // חלקי הטקסט של שורה אחת, בסדר 
       const x = Math.min(L.x, c.x); L.w = Math.max(L.x + L.w, c.x + w) - x; L.x = x; L.s += ' ' + c.s; L.lx = c.x; L.lw = w;
     } else out.push({...c, lx: c.x, lw: w});
   }
+  for (const c of out) if (!c.k && RE_NUM.test(c.s)) c.k = 'n';
   return out.sort((a, b) => (b.x + b.w / 2) - (a.x + a.w / 2));
 }
-function pdfRows(pages){
+function pdfRows(pages, ym){
   const lines = [];
   for (const items of pages){
     const pl = [];
@@ -1990,7 +2026,7 @@ function pdfRows(pages){
     for (const L of pl) L.cells = pdfCells(L.items.sort((a, b) => a.n - b.n));
     lines.push(pl);
   }
-  const isHead = cs => [/^תאריך$/, RE_HIN, RE_HOUT].every(re => cs.some(c => re.test(repNorm(c.s))));
+  const isHead = cs => [RE_HDATE, RE_HIN, RE_HOUT].every(re => cs.some(c => re.test(repNorm(c.s))));
   // כותרת בשתי שורות ("שעת" מעל "כניסה"): מחברים חלקים שנמצאים זה מעל זה
   const stack = ls => {
     const cs = [];
@@ -2001,56 +2037,48 @@ function pdfRows(pages){
     }
     return cs.sort((a, b) => (b.x + b.w / 2) - (a.x + a.w / 2));
   };
-  // המרחק של תא מכותרת: לפי הצד הימני, הצד השמאלי או האמצע, כי הכותרת והתא לא תמיד מיושרים אותו דבר
-  const far = (o, c) => Math.min(Math.abs(o.x - c.x), Math.abs(o.x + o.w - c.x - c.w), Math.abs(o.x + o.w / 2 - c.x - c.w / 2));
-  // עמודות השעות: קודם מוצאים אותן מכל השורות של הדף, ואז מתאימים לכותרות לפי הסדר מימין לשמאל, במרחק הכולל הקטן ביותר.
-  // כותרת שמיושרת לימין ושעות שמיושרות לשמאל (Excel בעברית) לא מזיזות ככה עמודה
-  const timeCols = (cells, cols) => {
-    const G = [];
-    for (const c of cells){
-      const m = c.x + c.w / 2, g = G.find(g => Math.abs(g.m - m) <= 8);
-      if (g) g.n++; else G.push({m, x: c.x, w: c.w, n: 1});
+  // באיזו עמודה נמצא תא. היישור של הכותרת ושל השעות לא תמיד זהה (ב-Excel בעברית הכותרת לימין והשעות לשמאל), לכן יש שלוש דרכים:
+  // לפי הקצה הימני של הכותרות, לפי הכותרת הקרובה, ולפי הקצה השמאלי. קוראים את כל הדוח בכל דרך, ובוחרים את זו שבה השעות מתאימות לסה"כ
+  const mid = c => c.x + c.w / 2, near = (o, c) => Math.min(Math.abs(o.x - c.x), Math.abs(o.x + o.w - c.x - c.w), Math.abs(mid(o) - mid(c)));
+  const closest = (cols, c, ok) => { let k = -1; cols.forEach((o, n) => { if (ok(o) && (k < 0 || near(o, c) < near(cols[k], c))) k = n; }); return k; };
+  const ways = [
+    (cols, c) => { let k = 0; cols.forEach((o, n) => { if (o.x + o.w >= mid(c)) k = n; }); return k; },
+    (cols, c) => closest(cols, c, () => true),
+    (cols, c) => { const k = cols.findIndex(o => o.x <= mid(c)); return k < 0 ? cols.length - 1 : k; }];
+  const toCols = h => h.map(c => { const s = repNorm(c.s); return {x: c.x, w: c.w, d: RE_HDATE.test(s), t: RE_HIN.test(s) || RE_HOUT.test(s) || RE_HTOT.test(s)}; });
+  const heads = lines.map(pl => {
+    const m = new Map();
+    for (const L of pl){
+      if (isHead(L.cells)) m.set(L, L.cells);
+      else if (L.cells.some(c => RE_HDATE.test(repNorm(c.s)))){
+        const s = stack(pl.filter(l => Math.abs(l.y - L.y) <= 14 && !l.cells.some(c => c.k))); if (isHead(s)) m.set(L, s);
+      }
     }
-    G.sort((a, b) => b.m - a.m);
-    const heads = cols.map((o, n) => ({o, n})).filter(h => !h.o.d && !h.o.txt);
-    if (!G.length || G.length > heads.length) return null;
-    const memo = {}, best = (i, j) => { // הקבוצה i ואילך לכותרות j ואילך
-      if (i === G.length) return {c: 0, m: []};
-      if (heads.length - j < G.length - i) return {c: Infinity, m: []};
-      const key = i + ',' + j; if (memo[key]) return memo[key];
-      const skip = best(i, j + 1), r = best(i + 1, j + 1), take = {c: r.c + far(heads[j].o, G[i]), m: [heads[j].n, ...r.m]};
-      return memo[key] = take.c <= skip.c ? take : skip;
-    };
-    const r = best(0, 0); return G.map((g, i) => ({m: g.m, col: r.m[i]}));
+    return m;
+  });
+  const build = way => {
+    const rows = []; let cols = null, lost = 0;
+    lines.forEach((pl, pn) => {
+      const first = [...heads[pn].values()][0];
+      if (first && (!cols || first.length === cols.length)) cols = toCols(first); // בכל דף הכותרת יכולה לזוז קצת
+      for (const L of pl){
+        if (heads[pn].has(L)){ rows.push(heads[pn].get(L).map(c => c.s)); continue; }
+        if (!cols){ rows.push(L.cells.map(c => c.s)); continue; }
+        const out = cols.map(() => ''), di = cols.findIndex(o => o.d), dc = L.cells.filter(c => c.k === 'd').sort((a, b) => near(cols[di], a) - near(cols[di], b))[0];
+        for (const c of L.cells){
+          if (/-\s*\d{3,}$/.test(c.s)) continue; // "שם - מספר עובד": לא נכנס לשום עמודה
+          let k = c === dc ? di : c.k ? way(cols, c) : closest(cols, c, o => !o.d && !(o.t && /[א-ת]/.test(c.s)));
+          if (k === di && c !== dc){ if (dc && c.k === 't') lost++; continue; }
+          if (k >= 0) out[k] = out[k] ? out[k] + ' ' + c.s : c.s;
+        }
+        rows.push(out);
+      }
+    });
+    const R = reportRows(rows, ym || '2000-01');
+    return {rows, score: R.reduce((s, r) => s + (r.check ? -3 : r.b == null ? 0.2 : r.tot > 0 ? 3 : 1), 0) - 2 * R.unread.length - 2 * lost};
   };
-  const rows = []; let cols = null;
-  for (const pl of lines){
-    const heads = new Map();
-    for (const L of pl){
-      if (isHead(L.cells)) heads.set(L, L.cells);
-      else if (L.cells.some(c => repNorm(c.s) === 'תאריך')){
-        const s = stack(pl.filter(l => Math.abs(l.y - L.y) <= 14 && !l.cells.some(c => c.k))); if (isHead(s)) heads.set(L, s);
-      }
-    }
-    const toCols = h => h.map(c => { const s = repNorm(c.s); return {x: c.x, w: c.w, d: s === 'תאריך', txt: /^(אתר|עמדה|מקום|פרויקט|סניף|עובד|שם|יום|הערות)/.test(s), t: RE_HIN.test(s) || RE_HOUT.test(s) || /^סהכ|^סה כ|^שעות$/.test(s)}; });
-    const first = [...heads.values()][0];
-    if (first && (!cols || first.length === cols.length)) cols = toCols(first); // בכל דף הכותרת יכולה לזוז קצת
-    const tc = cols && timeCols(pl.filter(l => l.cells.some(c => c.k === 'd')).flatMap(l => l.cells.filter(c => c.k === 't')), cols);
-    for (const L of pl){
-      if (heads.has(L)){ rows.push(heads.get(L).map(c => c.s)); continue; }
-      if (!cols){ rows.push(L.cells.map(c => c.s)); continue; }
-      const out = cols.map(() => '');
-      for (const c of L.cells){
-        if (/-\s*\d{3,}$/.test(c.s)) continue; // "שם - מספר עובד": לא נכנס לשום עמודה
-        const g = tc && c.k === 't' && tc.find(g => Math.abs(g.m - c.x - c.w / 2) <= 8);
-        let k = g ? g.col : -1;
-        if (!g) cols.forEach((o, n) => { if ((o.d && c.k !== 'd') || (o.t && !c.k && /[א-ת]/.test(c.s))) return; if (k < 0 || far(o, c) < far(cols[k], c)) k = n; });
-        if (k >= 0) out[k] = out[k] ? out[k] + ' ' + c.s : c.s;
-      }
-      rows.push(out);
-    }
-  }
-  return rows;
+  if (!heads.some(m => m.size)) return build(ways[0]).rows;
+  return ways.map(build).reduce((a, b) => b.score > a.score ? b : a).rows;
 }
 // עברית בקידוד ישן, או ששמורה הפוך, כמו בחלק מהתלושים
 function fixReportText(pages){
@@ -2058,14 +2086,24 @@ function fixReportText(pages){
   const all = pages.flat().map(i => i.s).join(' ');
   return /ךיראת|הסינכ/.test(all) && !/תאריך|כניסה/.test(all) ? pages.map(p => p.map(i => ({...i, s: unreverse(i.s)}))) : pages;
 }
+// למה לא נקראו משמרות: הסיבה האמיתית, ולא תמיד "סרוק"
+function reportProblem(rows, pages, ym, unread){
+  const manual = ' אפשר גם למלא ידנית.', cells = rows.flat().map(repNorm);
+  if (pages && !pages.some(p => p.length)) return 'זה PDF סרוק (תמונה), ואי אפשר לקרוא ממנו משמרות. העלה את קובץ ה-Excel, או PDF שאפשר לסמן בו טקסט.' + manual;
+  if (!ym && cells.some(c => RE_DM.test(c)) && !cells.some(c => RE_DATE.test(c))) return 'בתאריכים שבדוח אין שנה. בחר למעלה את החודש, ואז בחר שוב את הקובץ.';
+  const has = re => pages && pages.map(p => p.some(i => re.test(repNorm(i.s)))), d = has(/^תאריך/), a = has(/כניסה|התחלה|משעה/);
+  if (pages && pages.length > 1 && d.some(Boolean) && a.some(Boolean) && !d.some((x, n) => x && a[n])) return 'העמודות של הדוח מפוצלות בין דפים שונים ב-PDF. העלה את קובץ ה-Excel, או שמור את ה-PDF כך שכל העמודות נכנסות לרוחב דף אחד.' + manual;
+  if (unread.length) return 'מצאתי תאריכים ושעות, אבל לא הצלחתי לדעת מה שעת הכניסה ומה שעת היציאה. כדי לא לטעות, לא מילאתי כלום.' + manual;
+  return 'לא מצאתי בקובץ שורות של משמרות. בדוח צריכות להיות עמודות בשם "תאריך", "כניסה" ו"יציאה".' + manual;
+}
 async function handleShiftFile(file){
   const msg = document.getElementById('calMsg'), list = document.getElementById('calList'), cm = document.getElementById('calMonth');
   msg.hidden = false; msg.textContent = 'קורא את הדוח…'; list.hidden = true; calSel = []; applySources();
   try {
     const buf = await file.arrayBuffer(), head = new Uint8Array(buf.slice(0, 4)), name = file.name || '';
-    let rows;
+    let rows, pages = null;
     if (head[0] === 0x50 && head[1] === 0x4B) rows = await readXlsxRows(buf); // PK = xlsx
-    else if (head[0] === 0x25 && head[1] === 0x50) rows = pdfRows(fixReportText(await readPdfItems(buf))); // %P = pdf
+    else if (head[0] === 0x25 && head[1] === 0x50) { pages = fixReportText(await readPdfItems(buf)); rows = pdfRows(pages, cm.value); } // %P = pdf
     else if (/\.xls$/i.test(name) || (head[0] === 0xD0 && head[1] === 0xCF)){ msg.textContent = 'זה קובץ Excel ישן (xls). פתח אותו ב-Excel ושמור בשם כ-xlsx, או העלה את הדוח כ-PDF.'; return; }
     else if ((head[0] === 0xFF && head[1] === 0xD8) || (head[0] === 0x89 && head[1] === 0x50) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(name)){ msg.textContent = 'זו תמונה. משמרות לא נקראות מתמונה, כי זה לא מדויק. העלה את דוח השעות כקובץ Excel או PDF, או מלא ידנית.'; return; }
     else if (/\.(csv|txt)$/i.test(name)){ // CSV: שורות מופרדות בפסיק, נקודה-פסיק או טאב
@@ -2073,23 +2111,26 @@ async function handleShiftFile(file){
       rows = t.split(/\r?\n/).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, '')));
     }
     else { msg.textContent = 'הקובץ הזה לא Excel ולא PDF. העלה את דוח השעות שקיבלת מהמעסיק (קובץ xlsx או PDF).'; return; }
-    const R = reportRows(rows);
-    if (!R.length){ msg.textContent = 'לא מצאתי בקובץ שורות של משמרות (תאריך, שעת כניסה ושעת יציאה). אם זה PDF סרוק (תמונה), אי אפשר לקרוא אותו: העלה את קובץ ה-Excel, או מלא ידנית.'; return; }
+    const R = reportRows(rows, cm.value);
+    if (!R.length){ msg.textContent = reportProblem(rows, pages, cm.value, R.unread); return; }
     const byYm = {}; for (const r of R){ const k = dKey(r.date).slice(0, 7); byYm[k] = (byYm[k] || 0) + 1; }
     const top = Object.keys(byYm).sort((a, b) => byYm[b] - byYm[a])[0];
     if (!cm.value){ cm.value = top; cm.dispatchEvent(new Event('change', {bubbles: true})); }
     const ym = cm.value;
     if (!byYm[ym]){ msg.textContent = `הדוח הוא של ${ymLabel(top)}, והחודש שבחרת הוא ${ymLabel(ym)}. שנה את החודש למעלה ובחר שוב את הקובץ, או העלה את הדוח של ${ymLabel(ym)}.`; return; }
-    renderReport(reportItems(R, ym), R.length - byYm[ym], ym);
+    renderReport(reportItems(R, ym), R.length - byYm[ym], ym, R.unread.filter(d => dKey(d).startsWith(ym)));
   } catch (e){ msg.textContent = 'לא הצלחתי לקרוא את הקובץ. נסה שוב, או העלה את הדוח בפורמט אחר (Excel או PDF), או מלא ידנית.'; }
 }
-function renderReport(items, outside, ym){
+function renderReport(items, outside, ym, unread = []){
   const list = document.getElementById('calList'), msg = document.getElementById('calMsg');
   list.innerHTML = ''; list.hidden = !items.length;
   items.forEach((it, i) => list.appendChild(calRow(it, 'r' + i, items)));
-  const on = items.filter(i => i.on).length, miss = items.filter(i => i.missing).length, odd = items.filter(i => i.len).length;
+  const on = items.filter(i => i.on).length, miss = items.filter(i => i.missing).length, odd = items.filter(i => i.len && !i.check).length, chk = items.filter(i => i.check).length;
+  const days = [...new Set(unread.map(d => `${d.getDate()}/${d.getMonth() + 1}`))].join(', ');
   msg.textContent = `נמצאו בדוח ${items.length} משמרות ב${ymLabel(ym)}. הסוג של כל משמרת נקבע לפי היום והשעה (שישי, שבת וחג לפי הלוח).` +
     (miss ? ` ${miss === 1 ? 'משמרת אחת בלי שעת יציאה לא נספרה' : miss + ' משמרות בלי שעת יציאה לא נספרו'}: סמן אם עבדת משמרת מלאה.` : '') +
+    (chk ? ` ${chk === 1 ? 'משמרת אחת לא נספרה' : chk + ' משמרות לא נספרו'}, כי השעות לא מתאימות לסה"כ שבדוח: בדוק וסמן אם הן נכונות.` : '') +
+    (days ? ` לא הצלחתי לקרוא את השעות בתאריכים ${days}: הוסף אותן ידנית.` : '') +
     (odd ? ` ${odd === 1 ? 'משמרת אחת נספרת' : odd + ' משמרות נספרות'} לפי השעות בדוח, כי היא לא באורך רגיל.` : '') +
     (outside ? (outside === 1 ? ' שורה אחת מחודש אחר לא נכללה.' : ` ${outside} שורות מחודש אחר לא נכללו.`) : '') + ' אם משהו לא נכון, בטל את הסימון או תקן במונים.';
   applyCalendar(items);
