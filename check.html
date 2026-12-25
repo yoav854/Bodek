@@ -1856,7 +1856,7 @@ function reportRows(rows){
     const cells = r.map(repNorm);
     if (!H){
       const at = re => cells.findIndex(c => re.test(c));
-      const d = at(/^תאריך$/), a = at(/^(שעת )?כניסה$/), b = at(/^(שעת )?יציאה$/);
+      const d = at(/^תאריך$/), a = at(RE_HIN), b = at(RE_HOUT);
       if (d >= 0 && a >= 0 && b >= 0){ H = {d, a, b, tot: at(/^סהכ|^סה כ|^שעות$/), site: at(/^(אתר|עמדה|מקום|פרויקט|סניף)/)}; continue; }
     }
     let date, a = null, b = null, tot = null, site = '';
@@ -1953,26 +1953,110 @@ async function readXlsxRows(buf){
   }
   return rows;
 }
-// PDF: הטקסט בכל שורה (לפי הגובה בדף), מימין לשמאל. כשיש שורת כותרות, כל טקסט נכנס לעמודה שהכותרת שלה הכי קרובה אליו,
-// כך ששורה עם תא ריק (למשל בלי שעת יציאה) לא מזיזה את העמודות
-function pdfRows(pages){
-  const rows = [], cx = i => i.x + (i.w || 0) / 2;
-  for (const items of pages){
-    const lines = [];
-    for (const it of [...items].sort((a, b) => b.y - a.y)){
-      const L = lines.find(l => Math.abs(l.y - it.y) <= 3);
-      if (L) L.items.push(it); else lines.push({y: it.y, items: [it]});
+// PDF: הטקסט בכל שורה (לפי הגובה בדף), מימין לשמאל. כשיש שורת כותרות, כל תא נכנס לעמודה שהכותרת שלה הכי קרובה אליו,
+// כך ששורה עם תא ריק (למשל בלי שעת יציאה) לא מזיזה את העמודות.
+// ב-PDF שנשמר מ-Excel טקסט ארוך גולש לעמודה השכנה, וכל תא מפורק לכמה חלקים. לכן מחברים חלקים צמודים לתא אחד,
+// ולעמודות התאריך והשעות נכנסים רק תאריכים ושעות
+const RE_HIN = /^(שעת )?(כניסה|התחלה)$|^משעה$/, RE_HOUT = /^(שעת )?(יציאה|סיום)$|^עד שעה$/;
+const RE_DAY = /^(יום|[אבגדהוש]|ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)$/;
+const cellKind = s => RE_DATE.test(s) ? 'd' : RE_TIME.test(s) ? 't' : '';
+function pdfCells(items){ // חלקי הטקסט של שורה אחת, בסדר שבו נכתבו בקובץ, לתאים
+  const out = [];
+  for (const it of items){
+    const parts = it.s.split(/\s+/), w = it.w || 0;
+    // כמה תאים בטקסט אחד ("07:00 15:00", או "06/09/2026 א'"): מפרידים, והמיקום לפי החלק היחסי
+    if (parts.length > 1 && parts.some(cellKind) && parts.every(p => cellKind(p) || RE_DAY.test(repNorm(p)))){
+      let at = 0;
+      for (const p of parts){ out.push({s: p, x: it.x + w * at / it.s.length, w: w * p.length / it.s.length, k: cellKind(p)}); at += p.length + 1; }
+      continue;
     }
-    for (const L of lines) rows.push(L.items.sort((a, b) => cx(b) - cx(a)));
+    const c = {s: it.s, x: it.x, w, k: cellKind(it.s)}, L = out[out.length - 1];
+    // צמוד לחלק האחרון של התא (ולא לכל התא, כי תא שגלש יכול לגעת בתא הבא)
+    const gap = L && Math.max(L.lx, c.x) - Math.min(L.lx + L.lw, c.x + w);
+    if (L && !L.k && !c.k && gap <= 4.5 && gap >= -2){
+      const x = Math.min(L.x, c.x); L.w = Math.max(L.x + L.w, c.x + w) - x; L.x = x; L.s += ' ' + c.s; L.lx = c.x; L.lw = w;
+    } else out.push({...c, lx: c.x, lw: w});
   }
-  const hi = rows.findIndex(r => r.some(i => repNorm(i.s) === 'תאריך') && r.some(i => /^(שעת )?כניסה$/.test(repNorm(i.s))));
-  if (hi < 0) return rows.map(r => r.map(i => i.s));
-  const cols = rows[hi].map(cx);
-  return rows.map(r => {
-    const out = cols.map(() => '');
-    for (const i of r){ let k = 0; cols.forEach((x, n) => { if (Math.abs(x - cx(i)) < Math.abs(cols[k] - cx(i))) k = n; }); out[k] = out[k] ? out[k] + ' ' + i.s : i.s; }
-    return out;
-  });
+  return out.sort((a, b) => (b.x + b.w / 2) - (a.x + a.w / 2));
+}
+function pdfRows(pages){
+  const lines = [];
+  for (const items of pages){
+    const pl = [];
+    for (const it of items.map((i, n) => ({...i, n})).sort((a, b) => b.y - a.y)){
+      const L = pl.find(l => Math.abs(l.y - it.y) <= 3);
+      if (L) L.items.push(it); else pl.push({y: it.y, items: [it]});
+    }
+    for (const L of pl) L.cells = pdfCells(L.items.sort((a, b) => a.n - b.n));
+    lines.push(pl);
+  }
+  const isHead = cs => [/^תאריך$/, RE_HIN, RE_HOUT].every(re => cs.some(c => re.test(repNorm(c.s))));
+  // כותרת בשתי שורות ("שעת" מעל "כניסה"): מחברים חלקים שנמצאים זה מעל זה
+  const stack = ls => {
+    const cs = [];
+    for (const c of ls.flatMap(l => l.cells)){
+      const u = cs.find(o => Math.min(o.x + o.w, c.x + c.w) - Math.max(o.x, c.x) > 0);
+      if (!u){ cs.push({...c}); continue; }
+      const x = Math.min(u.x, c.x); u.w = Math.max(u.x + u.w, c.x + c.w) - x; u.x = x; u.s += ' ' + c.s;
+    }
+    return cs.sort((a, b) => (b.x + b.w / 2) - (a.x + a.w / 2));
+  };
+  // המרחק של תא מכותרת: לפי הצד הימני, הצד השמאלי או האמצע, כי הכותרת והתא לא תמיד מיושרים אותו דבר
+  const far = (o, c) => Math.min(Math.abs(o.x - c.x), Math.abs(o.x + o.w - c.x - c.w), Math.abs(o.x + o.w / 2 - c.x - c.w / 2));
+  // עמודות השעות: קודם מוצאים אותן מכל השורות של הדף, ואז מתאימים לכותרות לפי הסדר מימין לשמאל, במרחק הכולל הקטן ביותר.
+  // כותרת שמיושרת לימין ושעות שמיושרות לשמאל (Excel בעברית) לא מזיזות ככה עמודה
+  const timeCols = (cells, cols) => {
+    const G = [];
+    for (const c of cells){
+      const m = c.x + c.w / 2, g = G.find(g => Math.abs(g.m - m) <= 8);
+      if (g) g.n++; else G.push({m, x: c.x, w: c.w, n: 1});
+    }
+    G.sort((a, b) => b.m - a.m);
+    const heads = cols.map((o, n) => ({o, n})).filter(h => !h.o.d && !h.o.txt);
+    if (!G.length || G.length > heads.length) return null;
+    const memo = {}, best = (i, j) => { // הקבוצה i ואילך לכותרות j ואילך
+      if (i === G.length) return {c: 0, m: []};
+      if (heads.length - j < G.length - i) return {c: Infinity, m: []};
+      const key = i + ',' + j; if (memo[key]) return memo[key];
+      const skip = best(i, j + 1), r = best(i + 1, j + 1), take = {c: r.c + far(heads[j].o, G[i]), m: [heads[j].n, ...r.m]};
+      return memo[key] = take.c <= skip.c ? take : skip;
+    };
+    const r = best(0, 0); return G.map((g, i) => ({m: g.m, col: r.m[i]}));
+  };
+  const rows = []; let cols = null;
+  for (const pl of lines){
+    const heads = new Map();
+    for (const L of pl){
+      if (isHead(L.cells)) heads.set(L, L.cells);
+      else if (L.cells.some(c => repNorm(c.s) === 'תאריך')){
+        const s = stack(pl.filter(l => Math.abs(l.y - L.y) <= 14 && !l.cells.some(c => c.k))); if (isHead(s)) heads.set(L, s);
+      }
+    }
+    const toCols = h => h.map(c => { const s = repNorm(c.s); return {x: c.x, w: c.w, d: s === 'תאריך', txt: /^(אתר|עמדה|מקום|פרויקט|סניף|עובד|שם|יום|הערות)/.test(s), t: RE_HIN.test(s) || RE_HOUT.test(s) || /^סהכ|^סה כ|^שעות$/.test(s)}; });
+    const first = [...heads.values()][0];
+    if (first && (!cols || first.length === cols.length)) cols = toCols(first); // בכל דף הכותרת יכולה לזוז קצת
+    const tc = cols && timeCols(pl.filter(l => l.cells.some(c => c.k === 'd')).flatMap(l => l.cells.filter(c => c.k === 't')), cols);
+    for (const L of pl){
+      if (heads.has(L)){ rows.push(heads.get(L).map(c => c.s)); continue; }
+      if (!cols){ rows.push(L.cells.map(c => c.s)); continue; }
+      const out = cols.map(() => '');
+      for (const c of L.cells){
+        if (/-\s*\d{3,}$/.test(c.s)) continue; // "שם - מספר עובד": לא נכנס לשום עמודה
+        const g = tc && c.k === 't' && tc.find(g => Math.abs(g.m - c.x - c.w / 2) <= 8);
+        let k = g ? g.col : -1;
+        if (!g) cols.forEach((o, n) => { if ((o.d && c.k !== 'd') || (o.t && !c.k && /[א-ת]/.test(c.s))) return; if (k < 0 || far(o, c) < far(cols[k], c)) k = n; });
+        if (k >= 0) out[k] = out[k] ? out[k] + ' ' + c.s : c.s;
+      }
+      rows.push(out);
+    }
+  }
+  return rows;
+}
+// עברית בקידוד ישן, או ששמורה הפוך, כמו בחלק מהתלושים
+function fixReportText(pages){
+  pages = pages.map(p => p.map(i => ({...i, s: fixEncoding(i.s)})));
+  const all = pages.flat().map(i => i.s).join(' ');
+  return /ךיראת|הסינכ/.test(all) && !/תאריך|כניסה/.test(all) ? pages.map(p => p.map(i => ({...i, s: unreverse(i.s)}))) : pages;
 }
 async function handleShiftFile(file){
   const msg = document.getElementById('calMsg'), list = document.getElementById('calList'), cm = document.getElementById('calMonth');
@@ -1981,7 +2065,7 @@ async function handleShiftFile(file){
     const buf = await file.arrayBuffer(), head = new Uint8Array(buf.slice(0, 4)), name = file.name || '';
     let rows;
     if (head[0] === 0x50 && head[1] === 0x4B) rows = await readXlsxRows(buf); // PK = xlsx
-    else if (head[0] === 0x25 && head[1] === 0x50) rows = pdfRows(await readPdfItems(buf)); // %P = pdf
+    else if (head[0] === 0x25 && head[1] === 0x50) rows = pdfRows(fixReportText(await readPdfItems(buf))); // %P = pdf
     else if (/\.xls$/i.test(name) || (head[0] === 0xD0 && head[1] === 0xCF)){ msg.textContent = 'זה קובץ Excel ישן (xls). פתח אותו ב-Excel ושמור בשם כ-xlsx, או העלה את הדוח כ-PDF.'; return; }
     else if ((head[0] === 0xFF && head[1] === 0xD8) || (head[0] === 0x89 && head[1] === 0x50) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(name)){ msg.textContent = 'זו תמונה. משמרות לא נקראות מתמונה, כי זה לא מדויק. העלה את דוח השעות כקובץ Excel או PDF, או מלא ידנית.'; return; }
     else if (/\.(csv|txt)$/i.test(name)){ // CSV: שורות מופרדות בפסיק, נקודה-פסיק או טאב

@@ -364,6 +364,15 @@
         miss.querySelector('input').click(); if (counts.noon !== 2) fails.push('סימון השורה בלי יציאה לא הוסיף צהריים');
         miss.querySelector('input').click();
         if (stepProblem('shifts')) fails.push('שלב המשמרות נחסם: ' + stepProblem('shifts'));
+        // אותו דוח כ-PDF אמיתי מ-Excel: אותן משמרות, שורה מול שורה, ובלי שם או מספר העובד
+        const list = () => [...document.querySelectorAll('#calList .calitem')].map(r => r.textContent.replace(/[\s-]/g, '')).join('|'), xl = list();
+        if (!window.QA_SHIFT_PDF) fails.push('חסרים קובצי ה-PDF הפיקטיביים');
+        for (const [k, b64] of Object.entries(window.QA_SHIFT_PDF || {})){
+          cm.value = '2026-09'; await handleShiftFile(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'דוח.pdf'));
+          const c2 = Object.fromEntries(Object.entries(counts).filter(([, v]) => v));
+          if (list() !== xl || Object.keys(want).some(t => c2[t] !== want[t])) fails.push('PDF מ-Excel (' + k + ') שונה מה-Excel: ' + JSON.stringify(c2) + ' ' + $('calMsg').textContent.slice(0, 60));
+          if (/עובד לדוגמה|000000/.test($('calList').textContent)) fails.push('PDF (' + k + '): פרטי העובד מוצגים');
+        }
         // חודש שבחרו שונה מהדוח: לא ממלאים
         cm.value = '2026-10'; await handleShiftFile(new File([bin], 'דוח.xlsx'));
         if (summarize(counterShifts()).count || !/הדוח הוא של/.test($('calMsg').textContent)) fails.push('דוח מחודש אחר מילא משמרות');
